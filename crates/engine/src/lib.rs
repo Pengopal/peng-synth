@@ -3,8 +3,11 @@
 
 pub mod accountant;
 mod consistency;
+mod decode;
 mod domain;
 mod error;
+mod fakes;
+mod gum;
 mod infer;
 mod marginals;
 pub mod mechanisms;
