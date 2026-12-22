@@ -1,7 +1,7 @@
 //! The quality card: how good the result should be, worked out without looking at the real data again.
 //!
 //! It takes the private model and nothing else, so it cannot reveal anything the synthetic table doesn't already.
-use crate::{Cell, Model, types::Role};
+use crate::{Cell, Domain, Model, types::Role};
 use serde::Serialize;
 use std::f64::consts::PI;
 
@@ -57,6 +57,8 @@ pub struct Quality {
     pub links: Vec<LinkQuality>,
     /// Columns where small groups were joined into "Other".
     pub merged: Vec<String>,
+    /// Columns left empty, because there were too few rows to find their range without weakening the guarantee.
+    pub blank: Vec<String>,
     pub advice: Vec<Advice>,
 }
 
@@ -65,7 +67,7 @@ pub fn quality_of(m: &Model) -> Quality {
         .domains
         .iter()
         .map(|d| {
-            let expected_error = expected_error(d.variance.iter().copied(), m.total);
+            let expected_error = if is_blank(d) { 1.0 } else { expected_error(d.variance.iter().copied(), m.total) };
             ColumnQuality { name: d.spec.name.clone(), expected_error, rating: rate(expected_error) }
         })
         .collect();
@@ -80,10 +82,16 @@ pub fn quality_of(m: &Model) -> Quality {
     };
     Quality {
         links: links.collect(),
+        blank: m.domains.iter().filter(|d| is_blank(d)).map(|d| d.spec.name.clone()).collect(),
         merged: m.domains.iter().zip(&m.one_way).filter_map(other_share).collect(),
         advice: advice(m, &columns),
         columns,
     }
+}
+
+/// Numbers and dates with no range to draw from.
+fn is_blank(d: &Domain) -> bool {
+    d.spec.role != Role::Category && d.cells.iter().all(|c| *c == Cell::Missing)
 }
 
 /// The part of a table's rows that noise is expected to put in the wrong cell.
@@ -127,7 +135,7 @@ fn advice(m: &Model, columns: &[ColumnQuality]) -> Vec<Advice> {
 pub(crate) mod tests {
     use super::*;
     use crate::{
-        Cell, Domain, Pair, PairTable,
+        Pair, PairTable,
         types::{ColumnSpec, Role},
     };
 

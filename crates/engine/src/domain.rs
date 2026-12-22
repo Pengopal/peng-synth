@@ -246,22 +246,33 @@ fn number_domain(
     // Zero is only special for amounts. Day zero is just a date.
     let has_zero = spec.role == Role::Number;
     let is_zero = |u: i64| has_zero && u == 0;
-    let (lo, hi) = match spec.range {
-        Some(range) => public_range(spec, range)?,
+    let range = match spec.range {
+        Some(range) => Some(public_range(spec, range)?),
         None => {
             let amounts: Vec<i64> = units.iter().flatten().copied().filter(|u| !is_zero(*u)).collect();
             private_range(&amounts, share, rng)?
         }
     };
 
-    let span = hi - lo + 1;
-    let width = divide_up(span, FINE_CELLS);
+    // Without a range, there is no way to say anything about the values, so they all count as missing.
+    let (lo, hi, span) = range.map_or((0, 0, 0), |(lo, hi)| (lo, hi, hi - lo + 1));
+    let width = divide_up(span, FINE_CELLS).max(1);
     let steps = divide_up(span, width) as usize;
     let step_of = |u: i64| ((u.clamp(lo, hi) - lo) / width) as usize;
 
     // One table: every step of the range, then zero, then missing.
     let (zero, missing) = (steps, steps + 1);
-    let slot = |u: &Option<i64>| u.map_or(missing, |u| if is_zero(u) { zero } else { step_of(u) });
+    let slot = |u: &Option<i64>| {
+        u.map_or(missing, |u| {
+            if is_zero(u) {
+                zero
+            } else if steps == 0 {
+                missing
+            } else {
+                step_of(u)
+            }
+        })
+    };
     let mut counts = vec![0u32; steps + 2];
     for u in &units {
         if let Some(n) = counts.get_mut(slot(u)) {
@@ -274,7 +285,12 @@ fn number_domain(
 
     let mut domain = Domain { spec: spec.clone(), cells: Vec::new(), one_way: Vec::new(), variance: Vec::new() };
     let mut cell_of_slot = Vec::with_capacity(steps + 2);
-    let mut start = 0;
+    // The range is only rough, so some steps at either end may hold nothing but noise. Leave those out, and count any
+    // stray row there with the nearest step that stays.
+    let (before, after) = empty_ends(fine, noisy.sigma);
+    let fine = fine.get(before..steps - after).unwrap_or(fine);
+    let mut start = before as i64;
+    cell_of_slot.extend(std::iter::repeat_n(0, before));
     for group in join_steps(fine) {
         cell_of_slot.extend(std::iter::repeat_n(domain.cells.len() as u16, group.len()));
         domain.one_way.push(group.iter().sum());
@@ -283,10 +299,13 @@ fn number_domain(
         domain.cells.push(Cell::Range { lo: lo + start * width, width, fine });
         start += group.len() as i64;
     }
+    cell_of_slot.extend(std::iter::repeat_n(domain.cells.len().saturating_sub(1) as u16, after));
     for (cell, value) in [Cell::Zero, Cell::Missing].into_iter().zip(rest) {
-        // Dates keep the unused zero slot out of their list of cells.
+        // Dates have no zero. Neither does a column with no range, unless it is plainly full of them. Either way, that
+        // slot then counts as missing.
         cell_of_slot.push(domain.cells.len() as u16);
-        if cell == Cell::Zero && !has_zero {
+        let unsure = range.is_none() && *value < CLEAR_OF_NOISE * noisy.sigma;
+        if cell == Cell::Zero && (!has_zero || unsure) {
             continue;
         }
         domain.cells.push(cell);
@@ -344,8 +363,13 @@ fn public_range(spec: &ColumnSpec, (lo, hi): (f64, f64)) -> Result<(i64, i64), E
     Ok((scale(lo, decimals), scale(hi, decimals)))
 }
 
-/// Finds roughly where a column's values lie. First by size, in powers of two, then in equal steps.
-fn private_range(values: &[i64], share: &Share, rng: &mut impl RandomSource) -> Result<(i64, i64), EngineError> {
+/// Finds roughly where a column's values lie. First by size, in powers of two, then in equal steps. `None` if there are
+/// too few rows to tell the values from the noise.
+fn private_range(
+    values: &[i64],
+    share: &Share,
+    rng: &mut impl RandomSource,
+) -> Result<Option<(i64, i64)>, EngineError> {
     // Buckets run from the most negative to the most positive: −2^52 … −1, then 1 … 2^52. Zero joins the first
     // positive bucket.
     let bucket = |v: i64| {
@@ -365,21 +389,21 @@ fn private_range(values: &[i64], share: &Share, rng: &mut impl RandomSource) -> 
     let noisy = noisy_counts(&tally(values.iter().map(|v| bucket(*v)), 2 * MAGNITUDES), rho, share.k, rng)?;
     let clear = |(_, v): &(usize, &f64)| **v > CLEAR_OF_NOISE * noisy.sigma;
     let found: Vec<usize> = noisy.values.iter().enumerate().filter(clear).map(|(b, _)| b).collect();
-    // With too few rows to be sure of anything, the likeliest size is still a better guess than none.
-    let likeliest = noisy.values.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map_or(MAGNITUDES, |(b, _)| b);
-    let (first, last) = (found.first().unwrap_or(&likeliest), found.last().unwrap_or(&likeliest));
-    let (lo, hi) = (ends(*first).0, ends(*last).1);
+    let (Some(first), Some(last)) = (found.first().copied(), found.last().copied()) else { return Ok(None) };
+    let (lo, hi) = (ends(first).0, ends(last).1);
 
     let width = divide_up(hi - lo + 1, RANGE_CELLS);
     let steps = values.iter().filter(|v| (lo..=hi).contains(*v)).map(|v| ((v - lo) / width) as usize);
     let noisy = noisy_counts(&tally(steps, RANGE_CELLS as usize), rho, share.k, rng)?;
-    let reversed: Vec<f64> = noisy.values.iter().rev().copied().collect();
-    let before = first_clear_step(&noisy.values, noisy.sigma) as i64;
-    let after = first_clear_step(&reversed, noisy.sigma) as i64;
-    if before + after >= RANGE_CELLS {
-        return Ok((lo, hi));
-    }
-    Ok((lo + before * width, hi.min(lo + (RANGE_CELLS - after) * width - 1)))
+    let (before, after) = empty_ends(&noisy.values, noisy.sigma);
+    Ok(Some((lo + before as i64 * width, hi.min(lo + (RANGE_CELLS - after as i64) * width - 1))))
+}
+
+/// How many steps at the start and at the end hold no sign of real rows.
+fn empty_ends(counts: &[f64], sigma: f64) -> (usize, usize) {
+    let reversed: Vec<f64> = counts.iter().rev().copied().collect();
+    let (before, after) = (first_clear_step(counts, sigma), first_clear_step(&reversed, sigma));
+    if before + after >= counts.len() { (0, 0) } else { (before, after) }
 }
 
 /// Where the rows seem to begin. Sparse edges are found by looking at runs of 1, 2, 4… steps, whose noise partly cancels.

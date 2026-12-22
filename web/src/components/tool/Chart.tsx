@@ -33,7 +33,7 @@ function Categories({ data: { bars, notShown }, total }: { data: Data; total: nu
 function Histogram({ data: { column, bars, low, high, missing }, total }: { data: Data; total: number }) {
   const [over, setOver] = useState<Bar | null>(null);
   const tallest = bars.reduce((a, b) => (b.rows > a.rows ? b : a));
-  const missed = missing > 0 ? ` ${percent(missing, total)} are missing.` : '';
+  const missed = missing > 0 ? `Missing: ${percent(missing, total)}` : '';
   return (
     <div>
       <p className="hist__reading" aria-hidden>
@@ -42,7 +42,7 @@ function Histogram({ data: { column, bars, low, high, missing }, total }: { data
       <div
         className="hist"
         role="img"
-        aria-label={`${column} runs from ${low} to ${high}. Most common: ${tallest.label}.${missed}`}
+        aria-label={`${column} runs from ${low} to ${high}. Most common: ${tallest.label}. ${missed}`}
         onPointerLeave={() => setOver(null)}
       >
         {bars.map((b) => (
@@ -55,7 +55,7 @@ function Histogram({ data: { column, bars, low, high, missing }, total }: { data
         <span>{low}</span>
         <span>{high}</span>
       </p>
-      {missed && <p className="hint">{missed.trim()}</p>}
+      {missed && <p className="hint">{missed}</p>}
     </div>
   );
 }

@@ -177,7 +177,7 @@ for (const [what, content, says] of [
 test('columns can be changed, and leaving them all out is refused', async ({ page }) => {
   await add(page, people(1200));
   await page.getByLabel('What age holds').selectOption('Leave out');
-  await button(page, 'Everyone knows the possible values').nth(1).click();
+  await button(page, 'Set public values').nth(1).click();
   await expect(page.getByLabel('Public values, one on each line')).toHaveValue('Leeds\nYork');
   await page.getByLabel('What job holds').selectOption('Leave out');
   await page.getByLabel('What town holds').selectOption('Leave out');
@@ -218,6 +218,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
         const { violations } = await new AxeBuilder({ page }).analyze();
         expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+        // A clipped control doesn't widen the page, so look at each one too.
+        for (const control of await page.locator('main :is(button, select, textarea, input:not([type=file]))').all()) {
+          const box = await control.boundingBox();
+          expect(box && box.x >= 0 && box.x + box.width <= width, await control.evaluate((e) => e.outerHTML)).toBe(true);
+        }
       };
       await expect(button(page, 'Use sample data')).toBeVisible();
       await check();
@@ -225,7 +230,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await step(page, 'Check the columns');
       await page.getByText('Yes', { exact: true }).click();
       await button(page, 'Set a public range').first().click();
-      await button(page, 'Everyone knows the possible values').first().click();
+      await button(page, 'Set public values').first().click();
       await check();
       await button(page, 'Choose privacy').click();
       await expect(page.getByText(/Keeps groups/).first()).toBeVisible();
@@ -235,3 +240,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+test('a column too small to describe safely is left empty, and the page says so', async ({ page }) => {
+  await add(page, people(60));
+  await button(page, 'Choose privacy').click();
+  await page.getByText('Strict', { exact: true }).click();
+  await generate(page);
+  await expect(page.getByText(/^age is empty\./)).toBeVisible();
+  const ages = (await text(await download(page, 'Download CSV'))).trim().split(/\r?\n/).slice(1).map((l) => l.split(',')[2]);
+  expect(ages.every((a) => a === '')).toBe(true);
+});

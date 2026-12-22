@@ -109,3 +109,17 @@ Estimates how good the result is from the noise alone, writes a one-page record,
 
 **How is the engine kept free of browser code?** A test runs `cargo tree` and fails if a browser or random-number crate
 appears in it.
+
+## In the browser (`crates/wasm`)
+
+A thin layer that turns messages from the page into calls to the engine. It decides nothing itself.
+
+- **Ownership across the border:** `Session` holds the real table inside WebAssembly. JavaScript only gets a handle to it.
+  `Run::into_csv(self)` takes `self` by value, so the finished file moves out and can't be asked for twice.
+- **One source for the types:** `tsify` writes the TypeScript types from the Rust structs. If a field is renamed in Rust,
+  the page stops compiling.
+- **Cargo features:** the engine only depends on browser tools when its `typescript` feature is on. The benchmark and the
+  tests never build them.
+
+**What happens if the browser has no secure randomness?** The run is stopped with an error. Weaker randomness would look
+the same on screen, but the promise would be empty.

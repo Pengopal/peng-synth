@@ -196,4 +196,52 @@ mod tests {
         assert_eq!(seen.first().unwrap().0, Stage::ReadingColumns);
         assert_eq!(seen.last(), Some(&(Stage::BuildingRows, 1.0)));
     }
+
+    /// Noise lands on "zero", "missing" and "other" even when no row is any of them. A person born in the year 0 gives
+    /// the game away and helps nobody.
+    #[test]
+    fn noise_alone_never_invents_a_kind_of_value() {
+        let real = read_csv(&crate::clinic_csv(20_000)).unwrap();
+        let plan = crate::infer_plan(&real);
+        for seed in 0..3 {
+            let rng = &mut seeded(seed);
+            let made =
+                synthesize(&real, &plan, Epsilon::new(3.0).unwrap(), Rows::Auto, rng, &mut |_, _| {}).unwrap().table;
+            let column = |name: &str| {
+                let at = made.names().iter().position(|n| n == name).unwrap();
+                made.0.columns[at].clone()
+            };
+            let born = column("birth_year");
+            let wrong: Vec<_> = born.iter().filter(|y| !(1925..=2030).contains(&y.parse().unwrap_or(0))).collect();
+            assert!(wrong.is_empty(), "{wrong:?}");
+            assert!(column("sex").iter().all(|v| v == "M" || v == "F"));
+            let dates = column("visit_date");
+            let (first, last) = (dates.iter().min().unwrap(), dates.iter().max().unwrap());
+            assert!(first.as_str() > "2024-12-01" && last.as_str() < "2026-02-01", "{first} to {last}");
+            // Real gaps are still there: about 3% of costs are missing.
+            let gaps = column("cost").iter().filter(|v| v.is_empty()).count();
+            assert!((400..800).contains(&gaps), "{gaps}");
+        }
+    }
+
+    /// With too few rows, a column's range can't be told apart from the noise. A blank column says so. A random range
+    /// would give people an age of minus 141 trillion.
+    #[test]
+    fn a_range_that_cannot_be_found_leaves_a_blank_and_never_a_wild_guess() {
+        let mut blanks = 0;
+        for seed in 0..60 {
+            let made = run(&people(120), 1.0, Rows::Exactly(200), seed).unwrap();
+            let quality = crate::quality_of(&made.model);
+            for (at, name) in [(1, "age"), (2, "seen")] {
+                let values = &made.table.0.columns[at];
+                let blank = quality.blank.iter().any(|b| b == name);
+                assert_eq!(blank, values.iter().all(String::is_empty), "{name} with seed {seed}");
+                blanks += u32::from(blank);
+            }
+            let ages = made.table.0.columns[1].iter().filter(|a| !a.is_empty());
+            let wild: Vec<_> = ages.filter(|a| !(0..=255).contains(&a.parse::<i64>().unwrap())).collect();
+            assert!(wild.is_empty(), "seed {seed}: {wild:?}");
+        }
+        assert!(blanks > 0, "the test never saw a blank column");
+    }
 }

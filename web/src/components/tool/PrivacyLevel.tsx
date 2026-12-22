@@ -83,7 +83,7 @@ export function PrivacyLevel({ state, plan, smallFile, made, total, levelsFor, d
         </legend>
         <Segmented
           label="How many rows do you want?"
-          options={[{ value: 'same', label: 'About the same as my file' }, { value: 'exact', label: 'An exact number' }]}
+          options={[{ value: 'same', label: 'About the same' }, { value: 'exact', label: 'An exact number' }]}
           value={rows.exact ? 'exact' : 'same'}
           onChange={(v) => {
             setRefused(false);

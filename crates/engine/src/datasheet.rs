@@ -62,6 +62,14 @@ pub fn data_sheet(c: &Certificate, q: &Quality, plan: &Plan, file_name: &str) ->
     }
     out.push_str("</table>\n");
 
+    if !q.blank.is_empty() {
+        let names: Vec<String> = q.blank.iter().map(|n| escape(n)).collect();
+        let _ = writeln!(
+            out,
+            "<p>Left empty, because there were too few rows to find a range safely: {}.</p>",
+            names.join(", ")
+        );
+    }
     if !q.merged.is_empty() {
         let names: Vec<String> = q.merged.iter().map(|n| escape(n)).collect();
         let _ = writeln!(out, "<p>Small groups were joined into “Other” in: {}.</p>", names.join(", "));

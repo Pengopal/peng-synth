@@ -3,6 +3,7 @@ import { advice, ratings } from '../../content/tool';
 import type { Summary } from '../../worker/generated/peng_synth';
 import type { Result } from '../../worker/protocol';
 import { Chart } from './Chart';
+import { Note } from './Note';
 import { round } from './PrivacyLevel';
 
 interface Props {
@@ -22,6 +23,12 @@ export function Results({ result, fileName, made, onAgain, onNewFile }: Props) {
     <section>
       <h1 tabIndex={-1}>Your synthetic file is ready</h1>
       <p className="lead">{rows.toLocaleString('en')} rows, every one of them invented.</p>
+      {summary.quality.blank.length > 0 && (
+        <Note kind="warning">
+          {all(summary.quality.blank)} {summary.quality.blank.length === 1 ? 'is' : 'are'} empty. There were too few rows to find the
+          range without giving someone away. If you know limits anyone could guess, set a public range under Columns and generate again.
+        </Note>
+      )}
       <div className="result">
         <aside className="result__side">
           <div className="result__actions">
@@ -102,12 +109,12 @@ function Quality({ summary: { quality, charts, rows } }: { summary: Summary }) {
             <li key={chart.column} className="spread">
               <div>
                 <h3 className="column__name">{chart.column}</h3>
-                {q && (
+                {q && !quality.blank.includes(q.name) && (
                   <p className={`rating rating--${q.rating}`}>
-                    <strong>{ratings[q.rating]}</strong>, about {(q.expectedError * 100).toFixed(1)}% off
+                    <strong>{ratings[q.rating]}</strong>, about {off(q.expectedError)}% off
                   </p>
                 )}
-                {linked.length > 0 && <p className="spread__links">Still goes with {list(linked)}</p>}
+                {linked.length > 0 && <p className="spread__links">Linked with {list(linked)}</p>}
                 {quality.merged.includes(chart.column) && <p className="spread__links">Rare values became “Other”</p>}
               </div>
               <Chart data={chart} total={rows} />
@@ -119,7 +126,11 @@ function Quality({ summary: { quality, charts, rows } }: { summary: Summary }) {
   );
 }
 
-const list = (names: string[]) => new Intl.ListFormat('en').format(names);
+const off = (error: number) => (error < 0.1 ? (error * 100).toFixed(1) : Math.round(error * 100));
+const all = (names: string[]) => new Intl.ListFormat('en').format(names);
+/** Names the first few and counts the rest, because a wide file can link a column with a dozen others. */
+const list = (names: string[]) =>
+  all(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names);
 
 function save(content: BlobPart, name: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));

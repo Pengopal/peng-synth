@@ -35,7 +35,7 @@ export function PublicValues({ spec, onChange, valuesOf }: Props & { valuesOf: (
   return tooMany ? (
     <p className="hint">This column has too many different values to list.</p>
   ) : (
-    <button type="button" className="link" onClick={start}>Everyone knows the possible values</button>
+    <button type="button" className="link" onClick={start}>Set public values</button>
   );
 }
 

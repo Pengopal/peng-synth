@@ -8,9 +8,9 @@ Trained on 29305 real rows and tested on 19537 others. Each line is the average 
 | Privacy | ε | Usefulness (F1) | F1 without links | Columns match | Pairs match | Pairs kept | Expected error | True error | Seconds |
 |---|---|---|---|---|---|---|---|---|---|
 | Real data | – | 0.792 | | 100% | 100% | | | | |
-| Strict | 1 | 0.755 | 0.432 | 98.4% | 94.9% | 31.2 | 1.78% | 1.10% | 0.3 |
-| Balanced | 3 | 0.778 | 0.433 | 99.3% | 97.0% | 50.2 | 0.60% | 0.48% | 0.4 |
-| Detailed | 8 | 0.783 | 0.432 | 99.6% | 97.3% | 61.2 | 0.25% | 0.27% | 0.4 |
+| Strict | 1 | 0.748 | 0.432 | 98.4% | 94.8% | 32.4 | 1.33% | 0.98% | 0.2 |
+| Balanced | 3 | 0.779 | 0.432 | 99.4% | 97.1% | 50.2 | 0.60% | 0.40% | 0.3 |
+| Detailed | 8 | 0.781 | 0.432 | 99.7% | 97.4% | 61.6 | 0.25% | 0.24% | 0.4 |
 
 - More budget never makes results worse: pass
 - Keeping links beats not keeping them: pass

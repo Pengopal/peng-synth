@@ -3,12 +3,14 @@
 //! After noise, some counts are below zero, and two tables that share a column disagree about it. Everything here works
 //! on numbers that are already private, so it costs no privacy.
 use crate::{
-    domain::{Domain, Estimate},
+    domain::{Cell, Domain, Estimate},
     marginals::Pair,
     select::NoisyPair,
 };
 
 const ROUNDS: usize = 10;
+/// How far above its noise the count of zeros, gaps or other values must be before any are invented.
+const SURELY_THERE: f64 = 3.0;
 
 /// One pair's table as probabilities. The variance is of the original noisy counts.
 #[derive(Debug, Clone, PartialEq)]
@@ -33,11 +35,19 @@ pub(crate) fn make_consistent(domains: Vec<Domain>, total: Estimate, pairs: Vec<
     let total = combine_totals(total, &pairs);
     let mut one_way: Vec<Vec<f64>> = domains.iter().map(|d| d.one_way.clone()).collect();
     let mut pairs = pairs;
+    let absent: Vec<Vec<bool>> = domains.iter().map(absent_cells).collect();
+    let is_absent = |column: usize, cell: usize| absent.get(column).and_then(|c| c.get(cell)).is_some_and(|a| *a);
     for _ in 0..ROUNDS {
         for (column, (domain, own)) in domains.iter().zip(&mut one_way).enumerate() {
             agree_on_column(column, domain, own, &mut pairs);
         }
-        one_way.iter_mut().chain(pairs.iter_mut().map(|p| &mut p.counts)).for_each(|t| make_valid(t, total));
+        for (column, table) in one_way.iter_mut().enumerate() {
+            make_valid(table, total, |i| is_absent(column, i));
+        }
+        for NoisyPair { pair, counts, .. } in &mut pairs {
+            let across = one_way.get(pair.b).map_or(1, Vec::len);
+            make_valid(counts, total, |i| is_absent(pair.a, i / across) || is_absent(pair.b, i % across));
+        }
     }
     let share = |t: Vec<f64>| t.into_iter().map(|v| v / total).collect::<Vec<_>>();
     Model {
@@ -49,6 +59,18 @@ pub(crate) fn make_consistent(domains: Vec<Domain>, total: Estimate, pairs: Vec<
         domains,
         total,
     }
+}
+
+/// "Zero", "missing" and "other" are counted for every column that could have them, whether or not any row does. Without
+/// this, noise alone would give a few people a birth year of 0.
+fn absent_cells(d: &Domain) -> Vec<bool> {
+    let counts = d.one_way.iter().zip(&d.variance);
+    let absent = |(cell, (count, variance)): (&Cell, (&f64, &f64))| {
+        matches!(cell, Cell::Zero | Cell::Missing | Cell::Other) && *count < SURELY_THERE * variance.sqrt()
+    };
+    let cells: Vec<bool> = d.cells.iter().zip(counts).map(absent).collect();
+    // A column has to hold something, even if there are too few rows to be sure what.
+    if cells.iter().all(|a| *a) { vec![false; cells.len()] } else { cells }
 }
 
 /// Every pair table is also a noisy count of all rows. Averages them, trusting the less noisy ones more.
@@ -104,10 +126,18 @@ fn sum_over_other(counts: &[f64], cells: usize, is_a: bool) -> Vec<f64> {
     sums
 }
 
-/// Moves a table to the nearest one that has no negative counts and adds up to `total`: takes the same amount off every
-/// cell and stops at zero.
-fn make_valid(table: &mut [f64], total: f64) {
-    let mut largest_first = table.to_vec();
+/// Moves a table to the nearest one that has no negative counts, nothing in its absent cells, and adds up to `total`:
+/// takes the same amount off every other cell and stops at zero.
+fn make_valid(table: &mut [f64], total: f64, absent: impl Fn(usize) -> bool) {
+    let mut present: Vec<&mut f64> = Vec::with_capacity(table.len());
+    for (i, v) in table.iter_mut().enumerate() {
+        if absent(i) {
+            *v = 0.0;
+        } else {
+            present.push(v);
+        }
+    }
+    let mut largest_first: Vec<f64> = present.iter().map(|v| **v).collect();
     largest_first.sort_unstable_by(|a, b| b.total_cmp(a));
     let (mut sum, mut take) = (0.0, 0.0);
     for (i, v) in largest_first.iter().enumerate() {
@@ -118,10 +148,10 @@ fn make_valid(table: &mut [f64], total: f64) {
         }
         take = level;
     }
-    table.iter_mut().for_each(|v| *v = (*v - take).max(0.0));
+    present.iter_mut().for_each(|v| **v = (**v - take).max(0.0));
     // Remove the last trace of rounding error.
-    let sum: f64 = table.iter().sum();
-    table.iter_mut().for_each(|v| *v *= total / sum);
+    let sum: f64 = present.iter().map(|v| **v).sum();
+    present.iter_mut().for_each(|v| **v *= total / sum);
 }
 
 #[cfg(test)]
