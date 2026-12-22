@@ -2,11 +2,14 @@
 #![forbid(unsafe_code)]
 
 pub mod accountant;
+mod consistency;
 mod domain;
 mod error;
 mod infer;
+mod marginals;
 pub mod mechanisms;
 pub mod random;
+mod select;
 mod table;
 pub mod types;
 
