@@ -3,6 +3,15 @@
 *::after {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
+html {
+  accent-color: var(--accent);
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -35,4 +44,56 @@ a {
 }
 .skip-link:focus {
   top: var(--space-4);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The buttons of pengopal.com. <a> for navigation, <button> for actions. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--space-7);
+  padding: var(--space-3) var(--space-5);
+  border: var(--border-w) solid transparent;
+  border-radius: var(--radius-control);
+  font: var(--fw-strong) 1rem / 1 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-ui) var(--ease-out),
+    border-color var(--dur-ui) var(--ease-out);
+}
+.btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.btn--primary {
+  background: var(--text);
+  color: var(--bg);
+}
+.btn--primary:hover {
+  background: var(--accent);
+}
+.btn--secondary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--control-border);
+}
+.btn--secondary:hover {
+  border-color: var(--text);
+}
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
 }

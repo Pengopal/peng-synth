@@ -5,9 +5,9 @@
 //! smallest and largest values.
 use crate::{
     EngineError, RealTable,
-    accountant::{Budget, DELTA_K},
+    accountant::{Budget, DELTA_K, Epsilon, split_budget},
     infer::{is_gap, parse_date, parse_number},
-    mechanisms::{noisy_counts, released_keys},
+    mechanisms::{noisy_counts, release_threshold, released_keys},
     random::RandomSource,
     table::Table,
     types::{ColumnSpec, Person, Plan, Role},
@@ -126,13 +126,7 @@ pub(crate) fn build_domains(
     if !t.names.iter().eq(plan.columns.iter().map(|c| &c.name)) {
         return Err(EngineError::BadPlan("the columns don't match the file".into()));
     }
-    let count = |test: fn(&ColumnSpec) -> bool| plan.columns.iter().filter(|c| test(c)).count().max(1) as f64;
-    let share = Share {
-        range: budget.range / count(needs_range),
-        one_way: budget.one_way * (1.0 - TOTAL_SHARE) / count(ColumnSpec::is_modelled),
-        delta: DELTA_K / count(has_hidden_categories),
-        k,
-    };
+    let share = Share::of(plan, budget, k);
 
     let rows = u32::try_from(t.rows).map_err(|_| EngineError::TooManyRows)?;
     let noisy = noisy_counts(&[rows], budget.one_way * TOTAL_SHARE, k, rng)?;
@@ -156,6 +150,30 @@ struct Share {
     one_way: f64,
     delta: f64,
     k: u32,
+}
+
+impl Share {
+    fn of(plan: &Plan, budget: &Budget, k: u32) -> Self {
+        let count = |test: fn(&ColumnSpec) -> bool| plan.columns.iter().filter(|c| test(c)).count().max(1) as f64;
+        Self {
+            range: budget.range / count(needs_range),
+            one_way: budget.one_way * (1.0 - TOTAL_SHARE) / count(ColumnSpec::is_modelled),
+            delta: DELTA_K / count(has_hidden_categories),
+            k,
+        }
+    }
+}
+
+/// About how many rows a category needs to keep its name at this privacy level. Smaller ones usually become "Other".
+/// Depends on the plan alone, so it can be shown before anything runs. `None` if no category can be hidden.
+pub fn smallest_group(plan: &Plan, e: Epsilon) -> Option<f64> {
+    if !plan.columns.iter().any(has_hidden_categories) {
+        return None;
+    }
+    let k = plan.person.as_ref().map_or(1, |p| p.max_rows);
+    let share = Share::of(plan, &split_budget(e, needs_ranges(plan)), k);
+    let sigma = f64::from(k) / (2.0 * share.one_way).sqrt();
+    Some(release_threshold(sigma, k, share.delta))
 }
 
 fn category_domain(
@@ -301,7 +319,7 @@ fn join_steps(fine: &[f64]) -> Vec<&[f64]> {
 }
 
 /// A value as a whole number of its last decimal place, or as a day number. `None` if missing or unreadable.
-fn to_units(v: &str, spec: &ColumnSpec) -> Option<i64> {
+pub(crate) fn to_units(v: &str, spec: &ColumnSpec) -> Option<i64> {
     if is_gap(v) {
         return None;
     }
@@ -396,7 +414,6 @@ fn tally(positions: impl Iterator<Item = usize>, len: usize) -> Vec<u32> {
 mod tests {
     use super::*;
     use crate::{
-        accountant::{Epsilon, split_budget},
         infer_plan, read_csv,
         testing::{Seeded, seeded},
         types::Role,
@@ -536,6 +553,18 @@ mod tests {
         for p in [plan(&[("b", Role::Number)]), plan(&[]), bad_range] {
             assert!(matches!(build_domains(&t, &p, &budget, 1, &mut seeded(9)), Err(EngineError::BadPlan(_))));
         }
+    }
+
+    #[test]
+    fn the_smallest_group_kept_matches_the_real_threshold() {
+        let names: Vec<String> = (0..15).map(|i| format!("c{i}")).collect();
+        let specs: Vec<_> = names.iter().map(|n| (n.as_str(), Role::Category)).collect();
+        let size = |e: f64| smallest_group(&plan(&specs), Epsilon::new(e).unwrap()).unwrap();
+        let sizes = [size(1.0), size(3.0), size(8.0)];
+        for (got, expected) in sizes.iter().zip([258.0, 90.0, 37.0]) {
+            assert!((got / expected - 1.0).abs() < 0.03, "{sizes:?}");
+        }
+        assert_eq!(smallest_group(&plan(&[("age", Role::Number)]), Epsilon::new(1.0).unwrap()), None);
     }
 
     proptest! {

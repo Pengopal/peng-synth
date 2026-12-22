@@ -14,6 +14,7 @@ use crate::{
 use serde::Serialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[cfg_attr(feature = "typescript", derive(tsify::Tsify))]
 #[serde(rename_all = "camelCase")]
 pub enum Stage {
     ReadingColumns,
@@ -24,6 +25,7 @@ pub enum Stage {
 
 /// What was promised, for the screen and the data sheet.
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(tsify::Tsify))]
 #[serde(rename_all = "camelCase")]
 pub struct Certificate {
     pub epsilon: f64,

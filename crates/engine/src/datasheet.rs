@@ -30,14 +30,15 @@ pub fn data_sheet(c: &Certificate, q: &Quality, plan: &Plan, file_name: &str) ->
         out,
         "<h2>The guarantee</h2>\n<table>\n<tr><th>Privacy level</th><td>ε = {}, δ = {} (differential privacy)</td></tr>\n\
          <tr><th>In plain words</th><td>Someone who already knows every other record, and guesses whether one person is \
-         in the data, is right at most {:.0}% of the time. A coin flip is right 50% of the time.</td></tr>\n\
+         in the data, is right at most {}% of the time. A coin flip is right 50% of the time.</td></tr>\n\
          <tr><th>Covers</th><td>{people}</td></tr>\n\
          <tr><th>Method</th><td>PrivSyn, with exact discrete Gaussian noise. Total ρ = {:.6} (zCDP).</td></tr>\n</table>\n\
          <p>This is for one file. If other versions were made from the same records, the levels add up. Column names, \
          column types, decimal places and any values marked as public are not protected.</p>\n",
         c.epsilon,
         c.delta,
-        c.worst_case_guess * 100.0,
+        // Rounded up, so that it never promises more than is true.
+        (c.worst_case_guess * 100.0).ceil(),
         c.rho,
     );
 
@@ -135,7 +136,7 @@ mod tests {
     fn it_states_the_guarantee_and_every_column() {
         let html = sheet(["job", "area"]);
         for text in
-            ["ε = 3", "δ = 0.000001", "63%", "job", "area", "email", "invented", "left out", "visits &amp; more.csv"]
+            ["ε = 3", "δ = 0.000001", "64%", "job", "area", "email", "invented", "left out", "visits &amp; more.csv"]
         {
             assert!(html.contains(text), "missing {text}");
         }

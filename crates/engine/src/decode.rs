@@ -68,7 +68,7 @@ fn pick_step(fine: &[f64], rng: &mut impl RandomSource) -> usize {
 }
 
 /// Writes a whole number of units as a date, or as a number with the column's usual decimals.
-fn show_units(units: i64, spec: &ColumnSpec) -> String {
+pub(crate) fn show_units(units: i64, spec: &ColumnSpec) -> String {
     if let (Role::Date, Some(format)) = (spec.role, spec.date_format) {
         return format_date(units, format);
     }

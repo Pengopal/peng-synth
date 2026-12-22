@@ -12,12 +12,52 @@ pub fn infer_plan(t: &RealTable) -> Plan {
     Plan { columns, person: None }
 }
 
+/// Every way each column could sensibly be read, for the person to choose from. A type that some values don't fit is not
+/// offered, because those values would silently go missing.
+pub fn readings(t: &RealTable) -> Vec<Vec<ColumnSpec>> {
+    let read = |(name, values): (&String, &Vec<String>)| {
+        let present = present(values);
+        let guess = infer_column(name, values);
+        let identifier = if guess.role == Role::Identifier { guess } else { as_identifier(name, FakeKind::Sequence) };
+        [
+            Some(ColumnSpec::new(name, Role::Category)),
+            as_number(name, &present),
+            as_date(name, &present),
+            Some(identifier),
+            Some(ColumnSpec::new(name, Role::Drop)),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
+    };
+    t.0.names.iter().zip(&t.0.columns).map(read).collect()
+}
+
+fn present(values: &[String]) -> Vec<&str> {
+    values.iter().map(String::as_str).filter(|v| !is_gap(v)).collect()
+}
+
+fn as_identifier(name: &str, fake: FakeKind) -> ColumnSpec {
+    ColumnSpec { fake: Some(fake), ..ColumnSpec::new(name, Role::Identifier) }
+}
+
+fn as_number(name: &str, present: &[&str]) -> Option<ColumnSpec> {
+    let decimals = present.iter().map(|v| decimals_in(v)).max()?.min(MAX_DECIMALS) as u8;
+    let fits = present.iter().all(|v| parse_number(v).is_some());
+    fits.then(|| ColumnSpec { decimals, ..ColumnSpec::new(name, Role::Number) })
+}
+
+fn as_date(name: &str, present: &[&str]) -> Option<ColumnSpec> {
+    let format = date_format(present)?;
+    Some(ColumnSpec { date_format: Some(format), ..ColumnSpec::new(name, Role::Date) })
+}
+
 fn infer_column(name: &str, values: &[String]) -> ColumnSpec {
-    let present: Vec<&str> = values.iter().map(String::as_str).filter(|v| !is_gap(v)).collect();
-    let spec = |role| ColumnSpec::new(name, role);
-    let identifier = |fake| ColumnSpec { fake: Some(fake), ..spec(Role::Identifier) };
+    let present = present(values);
+    let identifier = |fake| as_identifier(name, fake);
+    let category = ColumnSpec::new(name, Role::Category);
     if present.is_empty() {
-        return spec(Role::Category);
+        return category;
     }
     let all = |test: fn(&str) -> bool| present.iter().all(|v| test(v));
     if all(is_email) {
@@ -37,17 +77,15 @@ fn infer_column(name: &str, values: &[String]) -> ColumnSpec {
     {
         return identifier(fake);
     }
-    if let Some(format) = date_format(&present) {
-        return ColumnSpec { date_format: Some(format), ..spec(Role::Date) };
+    if let Some(date) = as_date(name, &present) {
+        return date;
     }
-    if distinct > 2 && present.iter().all(|v| parse_number(v).is_some()) {
-        let decimals = present.iter().map(|v| decimals_in(v)).max().unwrap_or(0).min(MAX_DECIMALS);
-        return ColumnSpec { decimals: decimals as u8, ..spec(Role::Number) };
+    match as_number(name, &present) {
+        // Two different numbers are nearly always a yes and a no.
+        Some(number) if distinct > 2 => number,
+        None if present.len() >= 20 && distinct * 10 > present.len() * 9 => identifier(FakeKind::Sequence),
+        _ => category,
     }
-    if present.len() >= 20 && distinct * 10 > present.len() * 9 && !present.iter().all(|v| parse_number(v).is_some()) {
-        return identifier(FakeKind::Sequence);
-    }
-    spec(Role::Category)
 }
 
 /// Empty, or one of the ways spreadsheets and statistics tools write "no value".
@@ -272,5 +310,26 @@ mod tests {
         }
         assert_eq!(to_days(1970, 1, 2), Some(1));
         assert_eq!(to_days(2023, 2, 29), None);
+    }
+
+    #[test]
+    fn only_readings_that_fit_every_value_are_offered() {
+        let t = read_csv(b"zip,seen,mixed,cost\n02139,2024-01-05,1,1.50\n10001,2024-02-05,x,2\n").unwrap();
+        let roles: Vec<Vec<Role>> = readings(&t).iter().map(|c| c.iter().map(|s| s.role).collect()).collect();
+        use Role::*;
+        assert_eq!(roles[0], [Category, Identifier, Drop]);
+        assert_eq!(roles[1], [Category, Date, Identifier, Drop]);
+        assert_eq!(roles[2], [Category, Identifier, Drop]);
+        assert_eq!(roles[3], [Category, Number, Identifier, Drop]);
+        assert_eq!(readings(&t)[3][1].decimals, 2);
+        assert!(readings(&t)[1][1].date_format.is_some());
+    }
+
+    #[test]
+    fn the_guess_is_always_one_of_the_readings() {
+        let t = read_csv(&crate::clinic_csv(500)).unwrap();
+        for (guess, offered) in infer_plan(&t).columns.iter().zip(readings(&t)) {
+            assert!(offered.contains(guess), "{guess:?}");
+        }
     }
 }

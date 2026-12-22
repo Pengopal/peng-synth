@@ -17,12 +17,14 @@ test('the engine runs without a separate download', async ({ page }) => {
   const downloads: string[] = [];
   page.on('request', (r) => downloads.push(r.url()));
   await page.goto('/app');
-  await expect(page.getByText('Engine 0.1.0')).toBeVisible();
+  await page.getByRole('button', { name: 'Use sample data' }).click();
+  await expect(page.getByRole('heading', { name: 'Check the columns' })).toBeVisible();
   expect(downloads.filter((u) => u.includes('.wasm'))).toEqual([]);
 });
 
 test('the worker cannot send anything either', async ({ page }) => {
-  const [worker] = await Promise.all([page.waitForEvent('worker'), page.goto('/app')]);
+  await page.goto('/app');
+  const [worker] = await Promise.all([page.waitForEvent('worker'), page.getByRole('button', { name: 'Use sample data' }).click()]);
   const outcome = await worker.evaluate(() => fetch('/robots.txt').then(() => 'sent', () => 'blocked'));
   expect(outcome).toBe('blocked');
 });

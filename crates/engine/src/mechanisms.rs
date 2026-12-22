@@ -132,13 +132,18 @@ pub fn noisy_scores(
     scores.iter().map(|s| Ok(((s * GRID).round() + discrete_gaussian(variance, rng)? as f64) / GRID)).collect()
 }
 
-/// The categories common enough to show. A category that only one person has gets through with probability at most
-/// `delta_column`.
-pub fn released_keys(noisy: &Noisy, k: u32, delta_column: f64) -> Vec<usize> {
+/// The noisy count a category must beat to be shown. One that only a single person has gets through with probability at
+/// most `delta_column`.
+pub fn release_threshold(sigma: f64, k: u32, delta_column: f64) -> f64 {
     let k = f64::from(k);
     let tail = -Normal::standard().inverse_cdf(delta_column / k);
     // The extra 1 covers the gap between whole-number noise and the smooth curve used for the tail.
-    let threshold = k + 1.0 + noisy.sigma * tail;
+    k + 1.0 + sigma * tail
+}
+
+/// The categories common enough to show.
+pub fn released_keys(noisy: &Noisy, k: u32, delta_column: f64) -> Vec<usize> {
+    let threshold = release_threshold(noisy.sigma, k, delta_column);
     noisy.values.iter().enumerate().filter(|(_, v)| **v > threshold).map(|(i, _)| i).collect()
 }
 

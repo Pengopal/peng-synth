@@ -3,6 +3,7 @@
 //! The guarantee people see is (ε, δ)-differential privacy. Inside, the engine counts in ρ (zero-concentrated
 //! differential privacy), because the ρ of separate steps simply add up.
 use crate::EngineError;
+use serde::Serialize;
 
 /// The chance, one in a million, that the guarantee doesn't hold as stated.
 pub const DELTA: f64 = 1e-6;
@@ -64,7 +65,8 @@ pub fn worst_case_guess(rho: f64) -> f64 {
 }
 
 /// The combined guarantee for several runs on the same file.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(tsify::Tsify))]
 pub struct Total {
     pub epsilon: f64,
     pub delta: f64,

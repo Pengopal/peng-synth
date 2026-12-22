@@ -11,6 +11,7 @@ const FAIR: f64 = 0.15;
 const NOTICEABLE: f64 = 0.01;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(tsify::Tsify))]
 #[serde(rename_all = "camelCase")]
 pub enum Rating {
     Close,
@@ -20,6 +21,7 @@ pub enum Rating {
 
 /// What would help a rough column.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(tsify::Tsify))]
 #[serde(rename_all = "camelCase")]
 pub enum Advice {
     MoreRows,
@@ -29,6 +31,7 @@ pub enum Advice {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(tsify::Tsify))]
 #[serde(rename_all = "camelCase")]
 pub struct ColumnQuality {
     pub name: String,
@@ -37,6 +40,7 @@ pub struct ColumnQuality {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(tsify::Tsify))]
 #[serde(rename_all = "camelCase")]
 pub struct LinkQuality {
     pub a: String,
@@ -46,6 +50,7 @@ pub struct LinkQuality {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "typescript", derive(tsify::Tsify))]
 #[serde(rename_all = "camelCase")]
 pub struct Quality {
     pub columns: Vec<ColumnQuality>,

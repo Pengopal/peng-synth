@@ -20,6 +20,7 @@
   /* Opal Mosaic (spec v2 §2): generated from the logo by scripts/make-opal-mosaic.mjs — never hand-edit. */
   --opal-mosaic: url('/brand/opal-mosaic.webp');
   --opal-mosaic-size-border: 240px;
+  --opal-dim: brightness(0.7) saturate(1.25); /* deep enough to hold 3:1 on white */
 
   /* Feature band ("What we've built"): deep navy in both themes (spec v2 §3.1). */
   --feature-bg: #060d20;
@@ -55,6 +56,16 @@
   --fw-body: 400;
   --fw-strong: 500;
 
+  /* The tool: fixed sizes, because people work in it rather than read it. */
+  --fs-title: 1.75rem;
+  --fs-section: 1.125rem;
+  --fs-ui: 0.9375rem;
+  --tool-max: 72rem;
+  --tool-gutter: clamp(1rem, 4vw, 2.5rem);
+  --control-h: 44px;
+  --warning: #8a4b00;
+  --chart: #2f6bf2;
+
   /* spacing — 4px base */
   --space-1: 4px;
   --space-2: 8px;
@@ -84,6 +95,7 @@
 
   /* motion */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-ui: 180ms;
   --dur-1: 400ms;
   --dur-2: 700ms;
 
@@ -103,6 +115,9 @@
     --surface: #12203e;
     --focus: #8fa8ff;
     --error: #ff9a8f;
+    --warning: #f4b740;
+    --chart: #5b9cf5;
+    --opal-dim: none;
     --logo-outline: #c9d3f5;
     --node-on: #5c71b5; /* white step numbers on it: 4.68:1 */
     color-scheme: dark;

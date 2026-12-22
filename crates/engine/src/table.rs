@@ -3,7 +3,7 @@
 //! Real and synthetic tables are different types. [`write_csv`] accepts only a [`SyntheticTable`], so code that tried
 //! to export real rows would not compile.
 use crate::EngineError;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 pub const MAX_BYTES: usize = 100 * 1024 * 1024;
 pub const MAX_ROWS: usize = 500_000;
@@ -40,6 +40,29 @@ impl RealTable {
     /// The first `n` rows, so the person can check their columns.
     pub fn preview(&self, n: usize) -> Vec<Vec<String>> {
         self.0.preview(n)
+    }
+
+    /// Every different value in a column, or `None` if there are more than `most`. For the person's own screen, so
+    /// that they can check a list before calling it public.
+    pub fn values(&self, name: &str, most: usize) -> Option<Vec<&str>> {
+        let mut found = BTreeSet::new();
+        for v in self.column(name)?.iter().filter(|v| !v.is_empty()) {
+            found.insert(v.as_str());
+            if found.len() > most {
+                return None;
+            }
+        }
+        Some(found.into_iter().collect())
+    }
+
+    /// Whether any value appears twice, which in a column of IDs means one person has several rows.
+    pub fn repeats(&self, name: &str) -> bool {
+        let mut seen = HashSet::new();
+        self.column(name).unwrap_or_default().iter().filter(|v| !v.is_empty()).any(|v| !seen.insert(v))
+    }
+
+    fn column(&self, name: &str) -> Option<&[String]> {
+        self.0.names.iter().position(|n| n == name).and_then(|i| self.0.columns.get(i)).map(Vec::as_slice)
     }
 }
 
@@ -244,5 +267,14 @@ mod tests {
         fn no_file_can_crash_the_reader(bytes in prop::collection::vec(any::<u8>(), 0..300)) {
             let _ = read_csv(&bytes);
         }
+    }
+
+    #[test]
+    fn values_are_listed_only_when_there_are_few_enough() {
+        let t = read_csv("job,id\nnurse,1\njudge,2\nnurse,3\n,4\n".as_bytes()).unwrap();
+        assert_eq!(t.values("job", 2).unwrap(), ["judge", "nurse"]);
+        assert_eq!(t.values("id", 2), None);
+        assert_eq!(t.values("nope", 2), None);
+        assert!(t.repeats("job") && !t.repeats("id"));
     }
 }

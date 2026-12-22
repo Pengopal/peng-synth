@@ -10,10 +10,16 @@ repository.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Adds TypeScript definitions. Only the browser crate turns this on.
+typescript = ["dep:tsify", "dep:wasm-bindgen"]
+
 [dependencies]
 csv = "1.4"
 serde = { version = "1", features = ["derive"] }
 statrs = { version = "0.19.1", default-features = false, features = ["std"] }
+tsify = { version = "0.5.8", optional = true }
+wasm-bindgen = { version = "0.2.130", optional = true }
 
 [dev-dependencies]
 proptest = "1.12"

@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 pub mod accountant;
+mod charts;
 mod consistency;
 mod datasheet;
 mod decode;
@@ -25,11 +26,12 @@ mod audit;
 #[cfg(test)]
 mod testing;
 
+pub use charts::{Bar, Chart, charts};
 pub use consistency::{Model, PairTable};
 pub use datasheet::data_sheet;
-pub use domain::{Cell, Domain};
+pub use domain::{Cell, Domain, smallest_group};
 pub use error::EngineError;
-pub use infer::infer_plan;
+pub use infer::{infer_plan, readings};
 pub use marginals::Pair;
 pub use quality::{Advice, ColumnQuality, LinkQuality, Quality, Rating, quality_of};
 pub use sample::clinic_csv;
