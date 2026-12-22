@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 pub mod accountant;
+mod domain;
 mod error;
 mod infer;
 pub mod mechanisms;
