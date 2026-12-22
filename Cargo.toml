@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["crates/engine", "crates/wasm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+repository = "https://github.com/Pengopal/peng-synth"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+
+# Tests draw hundreds of thousands of exact random numbers, so optimise them too.
+[profile.dev]
+opt-level = 2
