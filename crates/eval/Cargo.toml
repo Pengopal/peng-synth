@@ -1,0 +1,17 @@
+[package]
+name = "peng-synth-eval"
+description = "Measures the engine on public datasets, during development only. Never shipped."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+csv = "1.4"
+peng-synth-engine = { path = "../engine" }
+rand_chacha = "0.9"

@@ -361,6 +361,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "peng-synth-eval"
+version = "0.1.0"
+dependencies = [
+ "csv",
+ "peng-synth-engine",
+ "rand_chacha",
+]
+
+[[package]]
 name = "peng-synth-wasm"
 version = "0.1.0"
 dependencies = [

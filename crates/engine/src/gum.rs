@@ -43,6 +43,12 @@ pub(crate) fn build_rows(
             break;
         }
     }
+    // Copying whole rows slowly changes columns that no table keeps in check. They depend on nothing, so draw them again.
+    for (column, p) in m.one_way.iter().enumerate() {
+        if !m.pairs.iter().any(|t| t.pair.a == column || t.pair.b == column) {
+            data[column] = spread(p, rows, rng);
+        }
+    }
     on_progress(1.0);
     data
 }
@@ -229,6 +235,17 @@ mod tests {
         m.one_way[0] = vec![0.9, 0.1, 0.0, 0.0];
         let rows = build_rows(&m, 1000, &mut seeded(4), &mut |_| {});
         assert_eq!(rows[0].iter().filter(|v| **v == 0).count(), 900);
+    }
+
+    #[test]
+    fn an_unlinked_column_does_not_drift_while_others_are_matched() {
+        let mut m = exact_model(4, 8, 5000);
+        m.pairs.retain(|t| t.pair.a != 3 && t.pair.b != 3);
+        m.one_way[3] = vec![0.125; 8];
+        let rows = build_rows(&m, 8000, &mut seeded(7), &mut |_| {});
+        for cell in 0..8 {
+            assert_eq!(rows[3].iter().filter(|v| **v == cell).count(), 1000);
+        }
     }
 
     #[test]
