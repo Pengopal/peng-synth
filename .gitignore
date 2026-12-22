@@ -1,0 +1,11 @@
+/target
+node_modules
+/web/dist
+/web/.astro
+/web/src/worker/generated
+/web/test-results
+/web/playwright-report
+/crates/wasm/pkg
+/data
+.superpowers/
+.wrangler
