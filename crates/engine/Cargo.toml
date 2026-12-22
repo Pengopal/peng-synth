@@ -9,3 +9,12 @@ repository.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+csv = "1.4"
+serde = { version = "1", features = ["derive"] }
+statrs = { version = "0.19.1", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+proptest = "1.12"
+rand_chacha = "0.9"
