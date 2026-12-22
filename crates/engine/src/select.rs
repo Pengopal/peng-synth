@@ -124,7 +124,7 @@ mod tests {
             let mut rng = seeded(seed);
             let chosen = choose_pairs(&e, b.select, b.pairs, 1, &mut rng).unwrap();
             assert!(chosen.contains(&Pair { a: 3, b: 8 }));
-            assert!(chosen.len() < 18, "kept {} of 36 pairs", chosen.len());
+            assert!(chosen.len() < 10, "kept {} of 36 pairs", chosen.len());
         }
     }
 
