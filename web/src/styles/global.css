@@ -97,3 +97,8 @@ a {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* The width of every page, and the quieter link beside a main button. */
+.wrap { width: min(100% - 2 * var(--tool-gutter), var(--tool-max)); margin-inline: auto; }
+.sample-link { padding-block: var(--space-2); color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.sample-link:hover { color: var(--text); }

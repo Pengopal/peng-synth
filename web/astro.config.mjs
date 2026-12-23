@@ -5,6 +5,9 @@ import react from '@astrojs/react';
 export default defineConfig({
   site: 'https://synth.pengopal.com',
   output: 'static',
+  // Makes method.html rather than method/index.html, so that /method opens without a redirect to /method/.
+  build: { format: 'file' },
+  trailingSlash: 'never',
   integrations: [react()],
   // The default, Lightning CSS, folds `animation-timeline` into the `animation` shorthand. Browsers don't accept that, so
   // every scroll animation would jump straight to its end.

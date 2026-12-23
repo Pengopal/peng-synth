@@ -1,0 +1,35 @@
+{
+  "delta": 1e-6,
+  "levels": [
+    {
+      "epsilon": 1.0,
+      "rho": 0.016662,
+      "worstCaseGuess": 0.545637,
+      "smallestGroup": 260.780428
+    },
+    {
+      "epsilon": 3.0,
+      "rho": 0.140859,
+      "worstCaseGuess": 0.632693,
+      "smallestGroup": 91.001799
+    },
+    {
+      "epsilon": 8.0,
+      "rho": 0.874797,
+      "worstCaseGuess": 0.830681,
+      "smallestGroup": 37.713889
+    }
+  ],
+  "shares": {
+    "ranges": 0.05,
+    "columns": 0.2,
+    "choosing": 0.1,
+    "pairs": 0.65
+  },
+  "pairsWithoutRanges": 0.7,
+  "columns": 15,
+  "twice": {
+    "epsilon": 4.325154,
+    "delta": 1.5e-6
+  }
+}

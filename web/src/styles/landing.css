@@ -1,10 +1,7 @@
 /* Shared by the sections of the landing page. Ink is always a real person, opal is always an invented one. */
-.wrap { width: min(100% - 2 * var(--tool-gutter), var(--tool-max)); margin-inline: auto; }
 .landing p { margin: 0; }
 .landing h2.big { font-size: clamp(2.125rem, 1.1rem + 4.2vw, 3.625rem); line-height: 1.04; letter-spacing: -0.042em; }
 .landing .lead { max-width: 34rem; margin-top: var(--space-4); color: var(--muted); font-size: 1.1875rem; line-height: 1.55; text-wrap: pretty; }
-.sample-link { padding-block: var(--space-2); color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.sample-link:hover { color: var(--text); }
 /* The drawings below the first screen wait until they're nearly in view, which keeps the page quick on slow phones.
    Each has a known size, so nothing moves when it appears. */
 .crowd, .machine, .ending__rows { content-visibility: auto; }

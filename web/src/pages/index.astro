@@ -2,6 +2,7 @@
 import '../styles/landing.css';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import Nav from '../components/Nav.astro';
 import Cases from '../components/landing/Cases.astro';
 import Copying from '../components/landing/Copying.astro';
 import Ending from '../components/landing/Ending.astro';
@@ -14,14 +15,7 @@ import Base from '../layouts/Base.astro';
 ---
 
 <Base title="PengSynth: share the data, not the people in it" description="Turn a CSV of real people into invented ones, in your browser. Nothing is uploaded.">
-  <Header>
-    <nav aria-label="Main">
-      <ul role="list">
-        <li class="wide"><a href="#how">How it works</a></li>
-        <li><a href="/app">Open the tool</a></li>
-      </ul>
-    </nav>
-  </Header>
+  <Header><Nav /></Header>
   <main id="main" class="landing" tabindex="-1">
     <Hero />
     <Cases />
@@ -37,8 +31,4 @@ import Base from '../layouts/Base.astro';
 
 <style>
   main { outline: none; }
-  ul { display: flex; gap: var(--space-5); margin: 0; padding: 0; list-style: none; font-size: var(--fs-ui); font-weight: var(--fw-strong); }
-  a { padding-block: var(--space-3); text-decoration: none; }
-  a:hover { text-decoration: underline; text-underline-offset: 6px; }
-  @media (max-width: 29.99rem) { .wide { display: none; } }
 </style>

@@ -1,0 +1,24 @@
+---
+interface Props { current?: '/method' }
+const { current } = Astro.props;
+---
+
+<nav aria-label="Main">
+  <ul role="list">
+    <li class="wide"><a href="/#how">How it works</a></li>
+    <li class="medium"><a href="/method" aria-current={current === '/method' ? 'page' : undefined}>Method</a></li>
+    <li><a href="/app">Open the tool</a></li>
+  </ul>
+</nav>
+
+<style>
+  ul { display: flex; gap: var(--space-5); margin: 0; padding: 0; list-style: none; font-size: var(--fs-ui); font-weight: var(--fw-strong); white-space: nowrap; }
+  a { padding-block: var(--space-3); text-decoration: none; }
+  a:hover, a[aria-current] { text-decoration: underline; text-underline-offset: 6px; }
+  @media (max-width: 29.99rem) {
+    .wide { display: none; }
+    ul { gap: var(--space-4); }
+  }
+  /* It’s in the footer too. */
+  @media (max-width: 21.99rem) { .medium { display: none; } }
+</style>

@@ -1,0 +1,26 @@
+---
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import Nav from '../components/Nav.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found | PengSynth" description="This address doesn’t match any page on PengSynth." listed={false}>
+  <Header><Nav /></Header>
+  <main id="main" class="wrap" tabindex="-1">
+    <h1>No page matches that address</h1>
+    <p>It may have moved, or there may be a typo in the link.</p>
+    <div class="ways">
+      <a class="btn btn--primary" href="/">Go to the home page</a>
+      <a class="sample-link" href="/app">or open the tool</a>
+    </div>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  main { min-height: var(--notfound-min-h); display: grid; align-content: center; padding-block: var(--space-9); outline: none; }
+  h1 { max-width: 13ch; font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: -0.04em; }
+  p { margin: var(--space-4) 0 0; color: var(--muted); font-size: 1.1875rem; }
+  .ways { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-6); }
+</style>
