@@ -76,7 +76,15 @@ connections blocked.
 interface.
 
 **Algorithm:** PrivSyn, over MST and AIM. It handles many overlapping column pairs without a graphical-model library,
-which would have to be written too. **Site:** Astro for a landing page that is plain HTML, with the tool as a React
+which would have to be written too.
+
+**Reviewed 2026-12-23, and the owner kept PrivSyn.** Published tests put AIM and PrivMRF ahead on quality
+([Chen et al., 2025](https://arxiv.org/abs/2504.14061)), but AIM takes minutes and its memory use grows quickly, which
+suits a browser badly. The privacy promise is the same for any correct method at the same ε and δ. On Adult our engine
+loses about 4 points of F1 on Strict and 1 on Balanced against real data. We haven't run AIM on our own test, so the
+site and README must not call the method the best or the most accurate.
+
+**Site:** Astro for a landing page that is plain HTML, with the tool as a React
 island. It takes its colours, type and spacing from pengopal.com. It deploys as static files to Cloudflare, like
 PengLift.
 
