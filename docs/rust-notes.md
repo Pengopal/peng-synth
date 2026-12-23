@@ -35,6 +35,8 @@ Reads the file, then guesses whether each column is a category, number, date or 
   accepts the second. A `compile_fail` documentation test proves that exporting real rows doesn't compile.
 - **Module privacy:** the table inside each is `pub(crate)`, so code outside the engine can't open one up or build one.
 - **Borrowing:** column guessing works on `&str` slices of the loaded file and copies nothing.
+- **A small state machine:** `open_quote` walks the file with a four-state enum and one `match`, to find a quote mark that
+  never closes. The `csv` crate would read the rest of the file as one value and say nothing.
 
 **Two types hold the same data. Isn't that duplication?** The wrapper disappears when compiled. What it buys is that "never
 export real rows" is checked on every build, not just remembered.
@@ -45,7 +47,11 @@ Decides, with noise, which categories are common enough to show and where a numb
 
 - **Enums with data:** `Cell` is `Value(String)`, `Other`, `Missing`, `Zero` or `Range { lo, width, fine }`. A `match`
   that forgets one doesn't compile.
+- **`let … else`:** `cap_rows` uses it to leave out rows with no ID.
 - **Slices without copying:** `join_steps` returns `Vec<&[f64]>`, views into one list of counts.
+
+**Why not treat rows with no ID as one person?** An independent review found this. Strangers would share one limit, so adding
+one person could push other people's rows out, a bigger change than the noise is sized for. Now those rows are left out.
 
 **Why does `join_steps` need no lifetime written out?** It has one reference going in, so the compiler assumes the
 references coming out borrow from it (lifetime elision). With two going in, you would have to say which.

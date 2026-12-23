@@ -28,6 +28,8 @@ export type Action =
   | { type: 'opened'; key: string; overview: Overview }
   | { type: 'failed'; error: string }
   | { type: 'go'; step: Step }
+  /** The person says the first row really is column names. */
+  | { type: 'namesAreFine' }
   | { type: 'column'; index: number; spec: ColumnSpec }
   | { type: 'person'; person: Person | null }
   | { type: 'level'; level: LevelId }
@@ -58,12 +60,14 @@ export function reduce(s: State, a: Action): State {
       return { ...s, step: 'columns', busy: null, file: { key: a.key, overview: a.overview }, plan: a.overview.plan };
     case 'failed': {
       // Without a working engine there is no open file either, so go back to where one can be added.
-      const lost = !s.file || a.error === 'crashed' || a.error === 'no-file';
+      const lost = !s.file || ['crashed', 'no-engine', 'no-file'].includes(a.error);
       const reset = lost ? { step: 'file' as const, file: null, plan: null, result: null } : {};
       return { ...s, ...reset, busy: null, error: a.error };
     }
     case 'go':
       return { ...s, step: a.step, error: null };
+    case 'namesAreFine':
+      return s.file ? { ...s, file: { ...s.file, overview: { ...s.file.overview, namesLookLikeData: false } } } : s;
     case 'column':
       return s.plan ? planned(s, { ...s.plan, columns: s.plan.columns.map((c, i) => (i === a.index ? a.spec : c)) }) : s;
     case 'person':

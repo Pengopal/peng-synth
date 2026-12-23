@@ -19,7 +19,7 @@ const code = 'https://github.com/Pengopal/peng-synth';
     <section aria-labelledby="promise">
       <h2 id="promise">What it promises</h2>
       <div>
-        <p>Whether or not you’re in the file, the result comes out nearly the same. So being in it tells people almost nothing extra about you, however much they already know. This is called differential privacy.</p>
+        <p>Whether or not you’re in the file, the result comes out nearly the same. So there’s a limit on how much being in it can give away about you, however much people already know. This is called differential privacy.</p>
         <p>“Nearly” has a number, written ε (epsilon). Lower is stricter. To see what it means, picture someone who knows every other row in the file and has to guess whether yours is there too. A coin flip is right 50 times in 100.</p>
         <table aria-label="What each privacy level promises">
           <thead><tr><th scope="col">Level</th><th scope="col">ε</th><th scope="col">Their guess is right at most</th><th scope="col">A value stays if about this many rows share it</th></tr></thead>
@@ -69,7 +69,7 @@ const code = 'https://github.com/Pengopal/peng-synth';
       <dl>
         <div><dt>Some things are already public</dt><dd>Column names, column types and decimal places aren’t protected. Nor are any values or ranges you mark as public.</dd></div>
         <div><dt>You tell it when people repeat</dt><dd>If one person has several rows and you say they don’t, their protection is weaker.</dd></div>
-        <div><dt>Every version counts</dt><dd>Two versions of the same file reveal more than one. Two Balanced runs come to <span class="formula">ε = {example.twice}</span>, not 3. The tool keeps the total while the tab is open, but it can’t know about runs from another day.</dd></div>
+        <div><dt>Every version counts</dt><dd>Two versions of the same file reveal more than one. Sharing only one still counts as several if you picked it by comparing them. Two Balanced runs come to <span class="formula">ε = {example.twice}</span>, not 3. The tool keeps the total while the tab is open, but it can’t know about runs from another day.</dd></div>
         <div><dt>You’re protecting people</dt><dd>A company secret, such as total sales, will still be about right.</dd></div>
         <div><dt>Your browser is sound</dt><dd>The noise uses the browser’s own secure random numbers. A bad extension could still read the page.</dd></div>
       </dl>

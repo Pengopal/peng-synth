@@ -6,10 +6,10 @@ initSync({ module: wasmBytes() });
 let session: Session | undefined;
 
 const tasks: { [T in Task]: (ask: Requests[T]['ask'], id: number) => Requests[T]['answer'] | Promise<Requests[T]['answer']> } = {
-  async load(source) {
+  async load({ source, named }) {
     session?.free();
     session = undefined;
-    session = source === 'sample' ? Session.sample() : Session.open(new Uint8Array(await source.arrayBuffer()), source.name);
+    session = source === 'sample' ? Session.sample() : Session.open(new Uint8Array(await source.arrayBuffer()), source.name, named);
     return session.overview();
   },
   values: (column) => open().values(column) ?? null,

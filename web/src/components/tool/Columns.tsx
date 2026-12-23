@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fakes, outcomes, roles } from '../../content/tool';
-import type { ColumnSpec, FakeKind, Overview, Person, Plan, Role } from '../../worker/generated/peng_synth';
+import type { ColumnSpec, FakeKind, Listed, Overview, Person, Plan, Role } from '../../worker/generated/peng_synth';
 import { Note } from './Note';
 import { PublicRange, PublicValues } from './Public';
 import { Segmented } from './Segmented';
@@ -11,14 +11,23 @@ interface Props {
   overview: Overview;
   plan: Plan;
   onColumn: (index: number, spec: ColumnSpec) => void;
+  /** Whether the first row holds column names, once the person has said. */
+  onNames: (named: boolean) => void;
   onPerson: (person: Person | null) => void;
-  valuesOf: (column: string) => Promise<string[] | null>;
+  valuesOf: (column: string) => Promise<Listed | null>;
   onDone: () => void;
 }
 
 /** Step 2. One row for each column of the file, already filled in with the best guess. */
-export function Columns({ overview, plan, onColumn, onPerson, valuesOf, onDone }: Props) {
+export function Columns({ overview, plan, onColumn, onNames, onPerson, valuesOf, onDone }: Props) {
   const [nothingKept, setNothingKept] = useState(false);
+  const [unanswered, setUnanswered] = useState(false);
+  const names = overview.namesLookLikeData;
+  function finish() {
+    if (names) setUnanswered(true);
+    else if (plan.columns.every((c) => c.role === 'drop')) setNothingKept(true);
+    else onDone();
+  }
   const count = plan.columns.length;
   return (
     <section>
@@ -26,6 +35,7 @@ export function Columns({ overview, plan, onColumn, onPerson, valuesOf, onDone }
       <p className="lead">
         We read {overview.rows.toLocaleString('en')} rows and {count} {count === 1 ? 'column' : 'columns'}. Change anything we guessed wrong.
       </p>
+      {names && <FirstRow names={plan.columns.map((c) => c.name)} unanswered={unanswered} onNames={onNames} />}
       <div className="columns__head" aria-hidden>
         <span>Column</span>
         <span>What it holds</span>
@@ -37,6 +47,7 @@ export function Columns({ overview, plan, onColumn, onPerson, valuesOf, onDone }
             key={spec.name}
             spec={spec}
             examples={overview.examples[i] ?? []}
+            almostNumbers={overview.almostNumbers[i] ?? false}
             readings={overview.readings[i] ?? []}
             onChange={(next) => {
               setNothingKept(false);
@@ -46,24 +57,43 @@ export function Columns({ overview, plan, onColumn, onPerson, valuesOf, onDone }
           />
         ))}
       </ul>
-      <SamePerson plan={plan} guessed={overview.plan.person} onPerson={onPerson} />
+      <SamePerson plan={plan} guessed={overview.plan.person} gaps={overview.gaps} onPerson={onPerson} />
       {nothingKept && <Note kind="error">Keep at least one column.</Note>}
       <div className="bar">
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={() => (plan.columns.every((c) => c.role === 'drop') ? setNothingKept(true) : onDone())}
-        >
-          Choose privacy
-        </button>
+        <button type="button" className="btn btn--primary" onClick={finish}>Choose privacy</button>
       </div>
     </section>
   );
 }
 
-function Column({ spec, examples, readings, onChange, valuesOf }: {
+/** Column names are never hidden, so a file without any would put its first person in every copy. */
+function FirstRow({ names, unanswered, onNames }: { names: string[]; unanswered: boolean; onNames: Props['onNames'] }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (unanswered) box.current?.querySelector('button')?.focus();
+  }, [unanswered]);
+  const shown = names.slice(0, 4).join(', ');
+  return (
+    <div ref={box}>
+      <Note kind={unanswered ? 'error' : 'warning'}>
+        <strong>Is the first row somebody’s data?</strong>
+        <p>
+          We read it as column names: {shown}{names.length > 4 ? ' and so on' : ''}. Column names aren’t hidden, so if they’re a
+          person’s details, everyone you share with would see them.
+        </p>
+        <p className="note__choices">
+          <button type="button" className="btn btn--secondary" onClick={() => onNames(false)}>Yes, it’s data</button>
+          <button type="button" className="btn btn--secondary" onClick={() => onNames(true)}>No, they’re column names</button>
+        </p>
+      </Note>
+    </div>
+  );
+}
+
+function Column({ spec, examples, almostNumbers, readings, onChange, valuesOf }: {
   spec: ColumnSpec;
   examples: string[];
+  almostNumbers: boolean;
   readings: ColumnSpec[];
   onChange: (spec: ColumnSpec) => void;
   valuesOf: Props['valuesOf'];
@@ -83,6 +113,12 @@ function Column({ spec, examples, readings, onChange, valuesOf }: {
       </select>
       <div className="column__outcome">
         <p>{spec.publicValues ? 'Every value on your list stays, even rare ones.' : outcomes[spec.role]}</p>
+        {spec.role === 'category' && almostNumbers && (
+          <p className="hint">
+            These look like numbers, but the symbols or commas stop us reading them, so most will become “Other”. To keep them, write
+            them as plain numbers, like 52300 or 30.15, and add the file again.
+          </p>
+        )}
         {spec.role === 'identifier' && (
           <select
             className="control"
@@ -101,8 +137,9 @@ function Column({ spec, examples, readings, onChange, valuesOf }: {
 }
 
 /** The one question that covers everyone. A wrong "No" weakens the guarantee, so say so. */
-function SamePerson({ plan, guessed, onPerson }: { plan: Plan; guessed: Person | null; onPerson: Props['onPerson'] }) {
+function SamePerson({ plan, guessed, gaps, onPerson }: { plan: Plan; guessed: Person | null; gaps: number[]; onPerson: Props['onPerson'] }) {
   const { person, columns } = plan;
+  const nameless = person ? (gaps[columns.findIndex((c) => c.name === person.column)] ?? 0) : 0;
   const start = guessed ?? {
     column: (columns.find((c) => c.role === 'identifier') ?? columns[0])?.name ?? '',
     maxRows: USUAL_ROWS_PER_PERSON,
@@ -145,6 +182,12 @@ function SamePerson({ plan, guessed, onPerson }: { plan: Plan; guessed: Person |
             <span className="hint">Lower gives a sharper result. Extra rows are skipped at random.</span>
           </label>
         </div>
+      )}
+      {person && nameless > 0 && (
+        <Note kind="warning">
+          {nameless.toLocaleString('en')} {nameless === 1 ? 'row has' : 'rows have'} no {person.column}, so we can’t tell whose{' '}
+          {nameless === 1 ? 'it is. It' : 'they are. They'}’ll be left out.
+        </Note>
       )}
     </div>
   );

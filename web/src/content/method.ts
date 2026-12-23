@@ -19,7 +19,7 @@ export const example = { columns: data.columns, twice: data.twice.epsilon.toFixe
 
 /** Every step in order. The ones that look at real rows cost part of the budget. */
 export const steps = [
-  { name: 'Limit each person’s rows', share: null, text: 'If you say one person can have several rows, it keeps up to 5 of them, or another number you pick. It chooses which at random. More rows per person means more noise in every step below.' },
+  { name: 'Limit each person’s rows', share: null, text: 'If you say one person can have several rows, it keeps up to 5 of them, or another number you pick. It chooses which at random, and leaves out rows with no ID. More rows per person means more noise in every step below.' },
   { name: 'Find where numbers and dates start and end', share: percent(data.shares.ranges), text: 'The true smallest and largest values would give away the most extreme person, so it finds a range with noisy counts instead.' },
   { name: 'Count each column', share: percent(data.shares.columns), text: 'How many people have each value. Values that too few people share are folded into “Other”.' },
   { name: 'Choose which columns go together', share: percent(data.shares.choosing), text: 'Every pair gets a noisy score for how closely it’s linked. A pair is kept only if its link is worth the noise it adds to the others.' },

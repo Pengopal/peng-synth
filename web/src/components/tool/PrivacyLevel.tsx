@@ -123,7 +123,7 @@ export function PrivacyLevel({ state, plan, smallFile, made, total, levelsFor, d
       {made > 0 && total && (
         <Note kind="warning">
           You’ve already made {made} {made === 1 ? 'version' : 'versions'} from this file, for a total of ε {round(total.epsilon)}. Each new
-          one adds to what they reveal together. If you only share one, only that one counts.
+          one adds to what they reveal together. Sharing just one is safer, unless you pick it by comparing them.
         </Note>
       )}
       {state.error && <Note kind="error">{explain(state.error)}</Note>}

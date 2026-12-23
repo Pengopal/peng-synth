@@ -77,7 +77,7 @@ export const copying = {
 export const machine = {
   title: 'Keep the patterns. Let go of the people.',
   steps: [
-    { name: 'Your file opens in this tab', text: 'Every line here is one person. Names and IDs are set aside straight away and never used. New ones get made up at the end.' },
+    { name: 'Your file opens in this tab', text: 'Every line here is one person. Names and IDs are set aside straight away and never copied. New ones get made up at the end.' },
     { name: 'It counts people', text: 'Rows become counts: how many people each department saw, for example. It counts every column, and pairs of columns that go together, such as age and diagnosis.' },
     { name: 'It blurs every count', text: 'Random noise goes on each count. Some go up, some go down. That way nobody can be sure whether any one person was there at all.' },
     { name: 'It lets go of the rows', text: 'From here on, the engine uses only the blurred counts. Nothing after this point looks at a real person.' },

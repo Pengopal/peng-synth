@@ -5,7 +5,13 @@ use crate::{
 };
 use std::collections::HashSet;
 
-const MAX_DECIMALS: usize = 6;
+/// The most decimals a column gets, unless that would wipe out what tells its values apart.
+const USUAL_DECIMALS: usize = 6;
+/// `f64` can't be relied on for more than this.
+const MOST_DECIMALS: usize = 15;
+/// 1000-01-01 and 9999-12-31, the dates that four digits of year can write.
+pub(crate) const FIRST_DAY: i64 = -354_285;
+pub(crate) const LAST_DAY: i64 = 2_932_896;
 
 pub fn infer_plan(t: &RealTable) -> Plan {
     let columns = t.0.names.iter().zip(&t.0.columns).map(|(name, values)| infer_column(name, values)).collect();
@@ -33,6 +39,42 @@ pub fn readings(t: &RealTable) -> Vec<Vec<ColumnSpec>> {
     t.0.names.iter().zip(&t.0.columns).map(read).collect()
 }
 
+/// Which columns hold amounts that a symbol or separator stops us reading, such as `$52,300` or `30,15`.
+pub fn almost_numbers(t: &RealTable) -> Vec<bool> {
+    t.0.columns.iter().map(|values| are_amounts(&present(values))).collect()
+}
+
+fn are_amounts(present: &[&str]) -> bool {
+    present.iter().any(|v| parse_number(v).is_none())
+        && present
+            .iter()
+            .all(|v| parse_number(v).is_some() || plain_amount(v).is_some_and(|p| parse_number(&p).is_some()))
+}
+
+/// `$52,300` as `52300` and `1.234,50 €` as `1234.50`. `None` if the separators don't make sense.
+fn plain_amount(v: &str) -> Option<String> {
+    let bare = v.replace(['$', '€', '£', '¥', '₹', '%'], "");
+    let bare = bare.trim().replace(['\u{a0}', '\u{202f}', '\''], " ");
+    // The last comma or full stop marks the decimals, unless it only groups thousands.
+    let last = bare.rfind([',', '.']);
+    let (whole, part) = match last.and_then(|at| bare.split_at_checked(at)) {
+        Some((whole, rest)) => {
+            let mark = rest.get(..1)?;
+            let groups = rest.len() == 4 && mark == "," && !whole.contains('.');
+            if groups || whole.contains(mark) { (bare.as_str(), "") } else { (whole, rest.get(1..)?) }
+        }
+        None => (bare.as_str(), ""),
+    };
+    let mut groups = whole.split([',', '.', ' ']);
+    let first = groups.next()?;
+    let rest: Vec<&str> = groups.collect();
+    if !rest.is_empty() && (first.trim_start_matches('-').len() > 3 || rest.iter().any(|g| g.len() != 3)) {
+        return None;
+    }
+    let point = if part.is_empty() { "" } else { "." };
+    Some(format!("{first}{}{point}{part}", rest.concat()))
+}
+
 fn present(values: &[String]) -> Vec<&str> {
     values.iter().map(String::as_str).filter(|v| !is_gap(v)).collect()
 }
@@ -42,9 +84,16 @@ fn as_identifier(name: &str, fake: FakeKind) -> ColumnSpec {
 }
 
 fn as_number(name: &str, present: &[&str]) -> Option<ColumnSpec> {
-    let decimals = present.iter().map(|v| decimals_in(v)).max()?.min(MAX_DECIMALS) as u8;
-    let fits = present.iter().all(|v| parse_number(v).is_some());
-    fits.then(|| ColumnSpec { decimals, ..ColumnSpec::new(name, Role::Number) })
+    let numbers = present.iter().map(|v| parse_number(v)).collect::<Option<Vec<f64>>>()?;
+    let needed = present.iter().map(|v| decimals_in(v)).max()?;
+    let decimals = if needed <= USUAL_DECIMALS {
+        needed
+    } else {
+        let different = |scale: f64| numbers.iter().map(|x| (x * scale).round() as i64).collect::<HashSet<_>>().len();
+        let all = numbers.iter().map(|x| x.to_bits()).collect::<HashSet<_>>().len();
+        (USUAL_DECIMALS..=needed.min(MOST_DECIMALS)).find(|d| different(10f64.powi(*d as i32)) * 2 > all)?
+    };
+    Some(ColumnSpec { decimals: decimals as u8, ..ColumnSpec::new(name, Role::Number) })
 }
 
 fn as_date(name: &str, present: &[&str]) -> Option<ColumnSpec> {
@@ -83,7 +132,9 @@ fn infer_column(name: &str, values: &[String]) -> ColumnSpec {
     match as_number(name, &present) {
         // Two different numbers are nearly always a yes and a no.
         Some(number) if distinct > 2 => number,
-        None if present.len() >= 20 && distinct * 10 > present.len() * 9 => identifier(FakeKind::Sequence),
+        None if present.len() >= 20 && !are_amounts(&present) && distinct * 10 > present.len() * 9 => {
+            identifier(FakeKind::Sequence)
+        }
         _ => category,
     }
 }
@@ -105,11 +156,15 @@ pub(crate) fn parse_number(v: &str) -> Option<f64> {
     v.parse().ok().filter(|x: &f64| x.is_finite())
 }
 
+/// Digits after the decimal point once any exponent is written out: `1.5e-3` is 0.0015, so four.
 fn decimals_in(v: &str) -> usize {
-    v.split_once('.').map_or(0, |(_, after)| after.bytes().take_while(u8::is_ascii_digit).count())
+    let (digits, exponent) = v.split_once(['e', 'E']).unwrap_or((v, "0"));
+    let written = digits.split_once('.').map_or(0, |(_, after)| after.len()) as i64;
+    let exponent = exponent.parse::<i64>().unwrap_or(0);
+    usize::try_from(written.saturating_sub(exponent)).unwrap_or(0)
 }
 
-fn is_email(v: &str) -> bool {
+pub(crate) fn is_email(v: &str) -> bool {
     v.split_once('@').is_some_and(|(user, domain)| {
         !user.is_empty() && domain.contains('.') && !v.contains(char::is_whitespace) && !domain.contains('@')
     })
@@ -162,6 +217,10 @@ fn date_format(values: &[&str]) -> Option<DateFormat> {
         .into_iter()
         .map(|order| DateFormat { order, separator })
         .find(|f| values.iter().all(|v| parse_date(v, *f).is_some()))
+}
+
+pub(crate) fn looks_like_a_date(v: &str) -> bool {
+    date_format(&[v]).is_some()
 }
 
 /// Days since 1 January 1970. A time of day after the date is ignored.
@@ -252,6 +311,36 @@ mod tests {
     }
 
     #[test]
+    fn small_numbers_in_scientific_notation_keep_their_detail() {
+        assert_eq!(guess("dose", &["1.5E-03", "9.9e-05", "2"]).decimals, 6);
+        assert_eq!(guess("dose", &["1e-3", "2e-3", "1.25E+02"]).decimals, 3);
+        assert_eq!(guess("dose", &["3e2", "4e2", "5.1e1"]).decimals, 0);
+        // Six decimals would turn all of these into zero.
+        let tiny = guess_many("mass", |i| format!("{}e-10", i + 1));
+        assert_eq!((tiny.role, tiny.decimals), (Role::Number, 10));
+        // One speck of rounding error is no reason to write every number out in full.
+        assert_eq!(guess("x", &["0.25", "0.5", "0.75", "1.2e-17"]).decimals, 6);
+        // Too small to hold at all, so not offered as a number.
+        assert_ne!(guess_many("mass", |i| format!("{}e-30", i + 1)).role, Role::Number);
+    }
+
+    #[test]
+    fn amounts_with_symbols_are_noticed_and_never_taken_for_ids() {
+        for f in [
+            |i: usize| format!("${},{:03}", 40 + i, 300 + i),
+            |i: usize| format!("{},{:02}", 30 + i, i),
+            |i: usize| format!("1.{:03},50 €", 100 + i),
+            |i: usize| format!("{i}%"),
+        ] {
+            assert_eq!(guess_many("salary", f).role, Role::Category);
+            let quoted: String = many(f).iter().map(|v| format!("\"{v}\"\n")).collect();
+            assert_eq!(almost_numbers(&read_csv(format!("salary\n{quoted}").as_bytes()).unwrap()), [true]);
+        }
+        let t = read_csv(b"zip,cost,job,seen\n02139,1.5,nurse,2024-01-05\n10001,2,judge,2024-01-06\n").unwrap();
+        assert_eq!(almost_numbers(&t), [false; 4]);
+    }
+
+    #[test]
     fn yes_no_flags_and_codes_are_categories() {
         assert_eq!(guess("smoker", &["0", "1", "1"]).role, Role::Category);
         assert_eq!(guess("zip", &["02139", "10001", "94105"]).role, Role::Category);
@@ -308,6 +397,7 @@ mod tests {
         for (y, m, d) in [(1970, 1, 1), (2000, 2, 29), (1899, 12, 31), (2024, 12, 31), (1600, 3, 1)] {
             assert_eq!(from_days(to_days(y, m, d).unwrap()), (y, m, d));
         }
+        assert_eq!((to_days(1000, 1, 1), to_days(9999, 12, 31)), (Some(FIRST_DAY), Some(LAST_DAY)));
         assert_eq!(to_days(1970, 1, 2), Some(1));
         assert_eq!(to_days(2023, 2, 29), None);
     }

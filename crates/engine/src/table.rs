@@ -2,8 +2,11 @@
 //!
 //! Real and synthetic tables are different types. [`write_csv`] accepts only a [`SyntheticTable`], so code that tried
 //! to export real rows would not compile.
-use crate::EngineError;
-use std::collections::{BTreeSet, HashSet};
+use crate::{
+    EngineError,
+    infer::{is_email, is_gap, looks_like_a_date, parse_number},
+};
+use std::collections::{BTreeMap, HashSet};
 
 pub const MAX_BYTES: usize = 100 * 1024 * 1024;
 pub const MAX_ROWS: usize = 500_000;
@@ -42,12 +45,12 @@ impl RealTable {
         self.0.preview(n)
     }
 
-    /// Every different value in a column, or `None` if there are more than `most`. For the person's own screen, so
-    /// that they can check a list before calling it public.
-    pub fn values(&self, name: &str, most: usize) -> Option<Vec<&str>> {
-        let mut found = BTreeSet::new();
+    /// Every different value in a column and how many rows have it, or `None` if there are more than `most`. For the
+    /// person's own screen, so that they can check a list before calling it public.
+    pub fn values(&self, name: &str, most: usize) -> Option<Vec<(&str, usize)>> {
+        let mut found = BTreeMap::new();
         for v in self.column(name)?.iter().filter(|v| !v.is_empty()) {
-            found.insert(v.as_str());
+            *found.entry(v.as_str()).or_insert(0) += 1;
             if found.len() > most {
                 return None;
             }
@@ -58,7 +61,12 @@ impl RealTable {
     /// Whether any value appears twice, which in a column of IDs means one person has several rows.
     pub fn repeats(&self, name: &str) -> bool {
         let mut seen = HashSet::new();
-        self.column(name).unwrap_or_default().iter().filter(|v| !v.is_empty()).any(|v| !seen.insert(v))
+        self.column(name).unwrap_or_default().iter().filter(|v| !is_gap(v)).any(|v| !seen.insert(v))
+    }
+
+    /// How many rows have nothing in this column. For the person's own screen.
+    pub fn gaps(&self, name: &str) -> usize {
+        self.column(name).unwrap_or_default().iter().filter(|v| is_gap(v)).count()
     }
 
     fn column(&self, name: &str) -> Option<&[String]> {
@@ -84,7 +92,23 @@ impl SyntheticTable {
     }
 }
 
+/// Whether the column names look like somebody's details, which happens when a file has no names. Names aren't
+/// protected, so that person would be in every copy.
+pub fn first_row_looks_like_data(t: &RealTable) -> bool {
+    let details = |name: &str| parse_number(name).is_some() || is_email(name) || looks_like_a_date(name);
+    t.0.names.iter().zip(&t.0.columns).any(|(name, values)| details(name) || values.contains(name))
+}
+
+/// Reads a file whose first row is already data.
+pub fn read_csv_without_names(bytes: &[u8]) -> Result<RealTable, EngineError> {
+    read(bytes, false)
+}
+
 pub fn read_csv(bytes: &[u8]) -> Result<RealTable, EngineError> {
+    read(bytes, true)
+}
+
+fn read(bytes: &[u8], has_names: bool) -> Result<RealTable, EngineError> {
     if bytes.len() > MAX_BYTES {
         return Err(EngineError::TooBig);
     }
@@ -98,11 +122,12 @@ pub fn read_csv(bytes: &[u8]) -> Result<RealTable, EngineError> {
         return Err(EngineError::Empty);
     }
 
-    let mut reader = csv::ReaderBuilder::new()
-        .has_headers(false)
-        .flexible(true)
-        .delimiter(find_delimiter(text))
-        .from_reader(text.as_bytes());
+    let delimiter = find_delimiter(text);
+    if let Some(line) = open_quote(text, delimiter) {
+        return Err(EngineError::OpenQuote { line });
+    }
+    let mut reader =
+        csv::ReaderBuilder::new().has_headers(false).flexible(true).delimiter(delimiter).from_reader(text.as_bytes());
     let mut record = csv::StringRecord::new();
     let mut next = |record: &mut csv::StringRecord| {
         reader.read_record(record).map_err(|e| EngineError::Malformed { line: e.position().map_or(0, |p| p.line()) })
@@ -114,10 +139,11 @@ pub fn read_csv(bytes: &[u8]) -> Result<RealTable, EngineError> {
     if record.len() > MAX_COLUMNS {
         return Err(EngineError::TooManyColumns);
     }
-    let names = unique_names(&record);
+    let names = if has_names { unique_names(&record) } else { unique_names(&vec![""; record.len()].into()) };
     let mut columns = vec![Vec::new(); names.len()];
     let mut rows = 0;
-    while next(&mut record)? {
+    let mut first_is_data = !has_names;
+    while std::mem::take(&mut first_is_data) || next(&mut record)? {
         // Spreadsheets often leave rows of nothing but separators at the end.
         if names.len() > 1 && record.iter().all(|v| v.trim().is_empty()) {
             continue;
@@ -156,6 +182,35 @@ pub fn write_csv(t: &SyntheticTable) -> Vec<u8> {
         let _ = writer.write_record(t.columns.iter().map(|c| c.get(r).map_or("", String::as_str)));
     }
     writer.into_inner().unwrap_or_default()
+}
+
+/// The line of a quote mark that opens a value and never closes. The CSV reader would take everything after it as one
+/// value, and thousands of rows would vanish without a word.
+fn open_quote(text: &str, delimiter: u8) -> Option<u64> {
+    #[derive(PartialEq)]
+    enum In {
+        Start,
+        Plain,
+        Quoted,
+        /// Just after a quote inside a quoted value: either the end, or the first half of a doubled quote.
+        Ending,
+    }
+    let (mut at, mut line, mut opened) = (In::Start, 1, 0);
+    for b in text.bytes() {
+        at = match (at, b) {
+            (In::Start, b'"') => {
+                opened = line;
+                In::Quoted
+            }
+            (In::Quoted, b'"') => In::Ending,
+            (In::Ending, b'"') | (In::Quoted, _) => In::Quoted,
+            (_, b'\n' | b'\r') => In::Start,
+            (_, b) if b == delimiter => In::Start,
+            _ => In::Plain,
+        };
+        line += u64::from(b == b'\n');
+    }
+    (at == In::Quoted).then_some(opened)
 }
 
 /// The separator that appears most often in the header, ignoring anything in quotes.
@@ -248,6 +303,31 @@ mod tests {
         assert_eq!(fails(format!("a\n{}", "1\n".repeat(MAX_ROWS + 1)).as_bytes()), EngineError::TooManyRows);
     }
 
+    #[test]
+    fn a_quote_that_never_closes_is_refused_instead_of_swallowing_the_file() {
+        assert_eq!(fails(b"a,b\n1,x\n2,\"y\n3,z\n"), EngineError::OpenQuote { line: 3 });
+        assert_eq!(fails(b"a;b\r\n1;\"x \"\"y\r\n2;z\r\n"), EngineError::OpenQuote { line: 2 });
+        // Quotes that do close, or that are only part of the text, are fine.
+        assert_eq!(read("a,b\n\"x\ny\",5\" pipe\n\"\"\"hi\"\"\",\"Bo\" Li\n").rows, 2);
+    }
+
+    #[test]
+    fn a_first_row_that_looks_like_a_person_is_noticed() {
+        let odd = |text: &str| first_row_looks_like_data(&read_csv(text.as_bytes()).unwrap());
+        assert!(odd("1987,F,HIV\n1990,M,Flu\n"));
+        assert!(odd("ana@mail.org,x\nbo@mail.org,y\n"));
+        assert!(odd("2024-01-05,x\n2024-02-06,y\n"));
+        assert!(odd("F,Leeds\nM,York\nF,Leeds\n"));
+        assert!(!odd("born,sex,q1,\n1987,F,2,x\n1990,M,3,y\n"));
+    }
+
+    #[test]
+    fn a_file_without_column_names_keeps_its_first_row() {
+        let t = read_csv_without_names(b"1987,F\n1990,M\n").unwrap().0;
+        assert_eq!(t.names, ["column_1", "column_2"]);
+        assert_eq!(t.columns, [["1987", "1990"], ["F", "M"]]);
+    }
+
     proptest! {
         #[test]
         fn any_table_survives_being_written_and_read(
@@ -272,9 +352,12 @@ mod tests {
     #[test]
     fn values_are_listed_only_when_there_are_few_enough() {
         let t = read_csv("job,id\nnurse,1\njudge,2\nnurse,3\n,4\n".as_bytes()).unwrap();
-        assert_eq!(t.values("job", 2).unwrap(), ["judge", "nurse"]);
+        assert_eq!(t.values("job", 2).unwrap(), [("judge", 1), ("nurse", 2)]);
         assert_eq!(t.values("id", 2), None);
         assert_eq!(t.values("nope", 2), None);
         assert!(t.repeats("job") && !t.repeats("id"));
+        let gaps = read_csv(b"id,x\n1,a\nNA,a\n,a\nNA,a\n").unwrap();
+        assert!(!gaps.repeats("id"), "a missing ID isn't a person with several rows");
+        assert_eq!((gaps.gaps("id"), gaps.gaps("x")), (3, 0));
     }
 }

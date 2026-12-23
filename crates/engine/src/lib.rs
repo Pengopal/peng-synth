@@ -31,12 +31,12 @@ pub use consistency::{Model, PairTable};
 pub use datasheet::data_sheet;
 pub use domain::{Cell, Domain, smallest_group};
 pub use error::EngineError;
-pub use infer::{infer_plan, readings};
+pub use infer::{almost_numbers, infer_plan, readings};
 pub use marginals::Pair;
 pub use quality::{Advice, ColumnQuality, LinkQuality, Quality, Rating, quality_of};
 pub use sample::clinic_csv;
 pub use synthesize::{Certificate, Rows, Stage, Synthetic, synthesize};
-pub use table::{RealTable, SyntheticTable, read_csv, write_csv};
+pub use table::{RealTable, SyntheticTable, first_row_looks_like_data, read_csv, read_csv_without_names, write_csv};
 
 /// The engine's version, shown on the data sheet.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

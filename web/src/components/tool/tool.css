@@ -45,6 +45,9 @@
 .tool .hint--error {
   color: var(--error);
 }
+.tool .hint--warning {
+  color: var(--warning);
+}
 .link {
   padding: var(--space-1) 0;
   border: 0;
@@ -203,6 +206,15 @@ textarea.control {
 .note--warning svg {
   color: var(--warning);
 }
+.note p {
+  margin: var(--space-1) 0 0;
+}
+.note .note__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
 
 /* 1. File: an empty spreadsheet */
 .sheet {
@@ -317,6 +329,12 @@ textarea.control {
 }
 .public > label {
   width: 100%;
+}
+.public__choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
 }
 .public .fields {
   width: 100%;

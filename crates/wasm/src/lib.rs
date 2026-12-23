@@ -3,11 +3,11 @@
 use peng_synth_engine::{
     Certificate, Chart, EngineError, Quality, RealTable, Rows, Stage,
     accountant::{self, Epsilon, Total},
-    charts, clinic_csv, data_sheet, infer_plan,
+    almost_numbers, charts, clinic_csv, data_sheet, first_row_looks_like_data, infer_plan,
     mechanisms::noisy_counts,
     quality_of,
     random::RandomSource,
-    read_csv, readings, smallest_group, synthesize,
+    read_csv, read_csv_without_names, readings, smallest_group, synthesize,
     types::{ColumnSpec, FakeKind, Person, Plan, Role},
     write_csv,
 };
@@ -24,6 +24,8 @@ const EXAMPLES: usize = 3;
 const LOOK_THROUGH: usize = 200;
 const SAMPLE_ROWS: usize = 20_000;
 const SAMPLE_NAME: &str = "clinic_visits.csv";
+/// A value in fewer rows than this gets a warning before it can be made public.
+const FEW_ROWS: usize = 10;
 /// The engine's own limit on a public list.
 const MOST_PUBLIC_VALUES: usize = 250;
 const USUAL_ROWS_PER_PERSON: u32 = 5;
@@ -39,6 +41,21 @@ pub struct Overview {
     pub readings: Vec<Vec<ColumnSpec>>,
     /// A few different values from each column.
     pub examples: Vec<Vec<String>>,
+    /// How many rows have nothing in each column. If it tells people apart, those rows are left out.
+    pub gaps: Vec<usize>,
+    /// Columns of amounts, such as `$52,300`, that can't be read as numbers until the symbols are gone.
+    pub almost_numbers: Vec<bool>,
+    /// The column names look like somebody's details, so the file may have no names.
+    pub names_look_like_data: bool,
+}
+
+/// The different values in a column, to start a public list from.
+#[derive(Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct Listed {
+    pub values: Vec<String>,
+    /// The ones only a few rows have. Making one public could point at somebody.
+    pub rare: Vec<String>,
 }
 
 /// Everything about a result except the file itself. All of it is safe to share.
@@ -63,12 +80,14 @@ pub struct Session {
 
 #[wasm_bindgen]
 impl Session {
-    pub fn open(bytes: &[u8], file_name: String) -> Result<Session, JsError> {
-        Ok(Session { table: read_csv(bytes)?, file_name })
+    /// `has_names` is false if the first row is already data.
+    pub fn open(bytes: &[u8], file_name: String, has_names: bool) -> Result<Session, JsError> {
+        let table = if has_names { read_csv(bytes)? } else { read_csv_without_names(bytes)? };
+        Ok(Session { table, file_name })
     }
 
     pub fn sample() -> Result<Session, JsError> {
-        Self::open(&clinic_csv(SAMPLE_ROWS), SAMPLE_NAME.into())
+        Self::open(&clinic_csv(SAMPLE_ROWS), SAMPLE_NAME.into(), true)
     }
 
     pub fn overview(&self) -> Result<Ts<Overview>, JsError> {
@@ -85,15 +104,17 @@ impl Session {
             rows: self.table.rows(),
             examples: examples(&self.table),
             readings: readings(&self.table),
+            gaps: self.table.names().iter().map(|n| self.table.gaps(n)).collect(),
+            almost_numbers: almost_numbers(&self.table),
+            names_look_like_data: first_row_looks_like_data(&self.table),
             plan,
         };
         Ok(overview.into_ts()?)
     }
 
-    /// The different values in a column, to start a public list from. Undefined if there are too many.
-    pub fn values(&self, column: &str) -> Option<Vec<String>> {
-        let values = self.table.values(column, MOST_PUBLIC_VALUES)?;
-        Some(values.into_iter().map(str::to_owned).collect())
+    /// The different values in a column. Undefined if there are too many.
+    pub fn values(&self, column: &str) -> Result<Option<Ts<Listed>>, JsError> {
+        Ok(listed(&self.table, column).map(|l| l.into_ts()).transpose()?)
     }
 
     pub fn run(
@@ -190,6 +211,12 @@ fn published(count: u32, epsilon: f64, times: usize, rng: &mut impl RandomSource
     Ok(Published { counts, worst_case_guess: accountant::worst_case_guess(rho) })
 }
 
+fn listed(t: &RealTable, column: &str) -> Option<Listed> {
+    let values = t.values(column, MOST_PUBLIC_VALUES)?;
+    let rare = values.iter().filter(|(_, rows)| *rows < FEW_ROWS).map(|(v, _)| (*v).to_owned()).collect();
+    Some(Listed { values: values.into_iter().map(|(v, _)| v.to_owned()).collect(), rare })
+}
+
 /// `visits.csv` becomes `visits-synthetic.csv`.
 fn synthetic_name(file_name: &str) -> String {
     let stem = file_name.rsplit_once('.').map_or(file_name, |(stem, _)| stem);
@@ -229,6 +256,13 @@ mod tests {
         assert!((mean - 30.0).abs() < 0.5, "{mean}");
         assert_eq!((p.worst_case_guess * 100.0).round(), 55.0);
         assert!(published(30, 0.0, 1, &mut BrowserRandom::new()).is_err());
+    }
+
+    #[test]
+    fn values_that_few_rows_have_are_pointed_out() {
+        let t = read_csv(format!("job\n{}astronaut\n", "nurse\n".repeat(10)).as_bytes()).unwrap();
+        let l = listed(&t, "job").unwrap();
+        assert_eq!((l.values, l.rare), (vec!["astronaut".into(), "nurse".into()], vec!["astronaut".to_owned()]));
     }
 
     #[test]

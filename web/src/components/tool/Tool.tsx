@@ -13,7 +13,10 @@ export default function Tool() {
   const [state, dispatch] = useReducer(reduce, initial);
   const engine = useMemo(() => new Engine(), []);
   const page = useRef<HTMLDivElement>(null);
-  useEffect(() => () => engine.close(), [engine]);
+  useEffect(() => {
+    engine.start();
+    return () => engine.close();
+  }, [engine]);
 
   // A new step replaces the whole page, so start reading it from its heading.
   const lastStep = useRef(state.step);
@@ -28,12 +31,14 @@ export default function Tool() {
     if (!(e instanceof Stopped)) dispatch({ type: 'failed', error: e instanceof Error ? e.message : String(e) });
   };
 
-  async function open(source: Source) {
+  const source = useRef<Source>('sample');
+  async function open(from: Source, named = true) {
+    source.current = from;
     const [name, key] =
-      source === 'sample' ? ['the sample', 'sample'] : [source.name, `${source.name}/${source.size}/${source.lastModified}`];
+      from === 'sample' ? ['the sample', 'sample'] : [from.name, `${from.name}/${from.size}/${from.lastModified}`];
     dispatch({ type: 'opening', name });
     try {
-      dispatch({ type: 'opened', key, overview: await engine.load(source) });
+      dispatch({ type: 'opened', key, overview: await engine.load(from, named) });
     } catch (e) {
       report(e);
     }
@@ -95,6 +100,7 @@ export default function Tool() {
           overview={file.overview}
           plan={plan}
           onColumn={(index, spec) => dispatch({ type: 'column', index, spec })}
+          onNames={(named) => (named ? dispatch({ type: 'namesAreFine' }) : void open(source.current, false))}
           onPerson={(person) => dispatch({ type: 'person', person })}
           valuesOf={(column) =>
             engine.values(column).catch((e) => {

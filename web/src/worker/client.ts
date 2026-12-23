@@ -9,21 +9,29 @@ export class Stopped extends Error {}
 /** The engine, running in its own worker so that the page stays responsive. */
 export class Engine {
   #worker: Worker | undefined;
-  #source: Source | undefined;
+  #source: { source: Source; named: boolean } | undefined;
+  /** Whether a file has been opened in this worker. */
+  #used = false;
   #waiting = new Map<number, { resolve(answer: never): void; reject(why: Error): void; onProgress?: OnProgress }>();
   #next = 0;
 
+  /** Gets a worker ready before there is a file, so that the network can be switched off from here on. */
+  start() {
+    if (!this.#worker) this.#start();
+  }
+
   /** Opens a file in a fresh worker. Anything still running on an earlier file is stopped. */
-  load(source: Source): Promise<Overview> {
-    this.#end(new Stopped());
-    this.#source = source;
-    this.#start();
-    return this.#ask('load', source);
+  load(source: Source, named = true): Promise<Overview> {
+    if (this.#used) this.#end(new Stopped());
+    this.#source = { source, named };
+    this.start();
+    this.#used = true;
+    return this.#ask('load', this.#source);
   }
 
   /** One count with noise added, several times over. This needs no file. */
   publish(count: number, epsilon: number, times: number) {
-    if (!this.#worker) this.#start();
+    this.start();
     return this.#ask('publish', { count, epsilon, times });
   }
 
@@ -32,7 +40,8 @@ export class Engine {
     this.#worker.onmessage = (e: MessageEvent<Reply>) => this.#receive(e.data);
     this.#worker.onerror = (e) => {
       e.preventDefault();
-      this.#end(new Error('crashed'));
+      // A script that throws gives a message. One that never arrived doesn't.
+      this.#end(new Error(e instanceof ErrorEvent ? 'crashed' : 'no-engine'));
     };
   }
 
@@ -42,7 +51,7 @@ export class Engine {
 
   /** Stops the current run at once, then opens the same file again so that another can start. */
   async stop(): Promise<void> {
-    if (this.#source) await this.load(this.#source);
+    if (this.#source) await this.load(this.#source.source, this.#source.named);
   }
 
   close() {
@@ -70,6 +79,7 @@ export class Engine {
   #end(why: Error) {
     this.#worker?.terminate();
     this.#worker = undefined;
+    this.#used = false;
     const waiting = [...this.#waiting.values()];
     this.#waiting.clear();
     waiting.forEach((w) => w.reject(why));

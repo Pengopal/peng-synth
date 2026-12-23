@@ -33,11 +33,12 @@ the same, and "nearly" has a number you choose.
 
 ## What you get
 
-- **A synthetic CSV** with the same columns, order and formats, and as many rows as you like, up to 500,000.
+- **A synthetic CSV** with the same columns in the same order, and as many rows as you like, up to 500,000. Dates keep their
+  layout but lose any time of day.
 - **A data sheet**: one page to send along with it, saying how it was made and what is guaranteed.
 - **A quality card** that estimates how close each column is, worked out from the noise. It never looks at the real rows
   again, because a comparison could leak them.
-- **Invented names, emails, phone numbers and IDs.** The real ones are never used.
+- **Invented names, emails, phone numbers and IDs.** The real ones are never copied.
 
 | Level | ε | Someone who knows every other row can tell if you're in the file at most |
 |---|---|---|
@@ -100,7 +101,7 @@ row can move a score.
 
 ## How it works
 
-1. Limit how many rows one person can have, if the file has repeats.
+1. Limit how many rows one person can have, if the file has repeats. Rows with no ID are left out.
 2. Find where numbers and dates begin and end, using noisy counts.
 3. Count each column with noise, and fold rare values into "Other".
 4. Score every pair of columns with noise, and keep the pairs worth their share of the budget.

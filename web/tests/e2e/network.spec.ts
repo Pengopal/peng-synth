@@ -23,8 +23,8 @@ test('the engine runs without a separate download', async ({ page }) => {
 });
 
 test('the worker cannot send anything either', async ({ page }) => {
-  await page.goto('/app');
-  const [worker] = await Promise.all([page.waitForEvent('worker'), page.getByRole('button', { name: 'Use sample data' }).click()]);
+  // The engine starts as soon as the page opens.
+  const [worker] = await Promise.all([page.waitForEvent('worker'), page.goto('/app')]);
   const outcome = await worker.evaluate(() => fetch('/robots.txt').then(() => 'sent', () => 'blocked'));
   expect(outcome).toBe('blocked');
 });

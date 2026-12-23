@@ -28,14 +28,14 @@ test.beforeEach(({ page }) => page.goto('/app'));
 
 test('the sample gives a finished file in four clicks, offline, with no requests', async ({ page, context }) => {
   await expect(button(page, 'Use sample data')).toBeVisible();
+  // The page loads the engine at once, so it can be unplugged before a file is ever added.
   await page.waitForLoadState('networkidle');
-  // Opening the engine's worker fetches our own script once, so let that happen before going offline.
-  await button(page, 'Use sample data').click();
-  await step(page, 'Check the columns');
   await context.setOffline(true);
   const requests: string[] = [];
   page.on('request', (r) => /^https?:/.test(r.url()) && requests.push(r.url()));
 
+  await button(page, 'Use sample data').click();
+  await step(page, 'Check the columns');
   await button(page, 'Choose privacy').click();
   await generate(page);
   const csv = await download(page, 'Download CSV');
@@ -109,6 +109,7 @@ test('versions of the same file add up, even after opening it again', async ({ p
   await button(page, 'Use sample data').click();
   await button(page, 'Choose privacy').click();
   await expect(page.getByText(/already made 1 version/)).toBeVisible();
+  await expect(page.getByText(/only that one counts/)).toHaveCount(0);
   await generate(page);
   await expect(page.getByText(/ε 4\.33/)).toBeVisible();
 });
@@ -165,6 +166,7 @@ for (const [what, content, says] of [
   ['malformed', 'a,b\n1,2\n3,4,5\n', /line 3/],
   ['not text', Buffer.from([0x50, 0x4b, 3, 4, 0xff, 0xfe, 0, 0x81]), /CSV text file/],
   ['empty', '', /This file is empty/],
+  ['missing a closing quote', 'a,b\n1,x\n2,"y\n3,z\n', /quote mark at line 3 never closes/],
 ] as const) {
   test(`a file that is ${what} is explained, and another can be added`, async ({ page }) => {
     await add(page, file('bad.csv', content as string));
@@ -179,6 +181,8 @@ test('columns can be changed, and leaving them all out is refused', async ({ pag
   await page.getByLabel('What age holds').selectOption('Leave out');
   await button(page, 'Set public values').nth(1).click();
   await expect(page.getByLabel('Public values, one on each line')).toHaveValue('Leeds\nYork');
+  await button(page, 'Make these public').click();
+  await expect(page.getByText('2 values are public.')).toBeVisible();
   await page.getByLabel('What job holds').selectOption('Leave out');
   await page.getByLabel('What town holds').selectOption('Leave out');
   await button(page, 'Choose privacy').click();
@@ -187,6 +191,90 @@ test('columns can be changed, and leaving them all out is refused', async ({ pag
   await button(page, 'Choose privacy').click();
   await generate(page);
   expect((await text(await download(page, 'Download CSV'))).split(/\r?\n/)[0]).toBe('town');
+});
+
+test('stopping, and adding another file, work offline too', async ({ page, context }) => {
+  await page.waitForLoadState('networkidle');
+  await context.setOffline(true);
+  await button(page, 'Use sample data').click();
+  await button(page, 'Choose privacy').click();
+  await exactly(page, '500000');
+  await button(page, 'Generate').click();
+  await button(page, 'Stop').click();
+  await page.getByLabel('Number of rows').fill('50');
+  await generate(page);
+  await button(page, 'Start with another file').click();
+  await add(page, people(1200));
+  await step(page, 'Check the columns');
+});
+
+test('an engine that can’t load says so, and doesn’t blame the file', async ({ page, context }) => {
+  await context.route(/engine\.worker/, (route) => route.abort());
+  await page.reload();
+  await add(page, people(1200));
+  await expect(page.getByRole('alert')).toContainText('couldn’t load');
+});
+
+test('nothing becomes public until the person says so, and rare values are pointed out', async ({ page }) => {
+  await add(page, people(1200));
+  await button(page, 'Set public values').first().click();
+  await expect(page.getByText(/Only a few rows have .*Zyxomma Unique/)).toBeVisible();
+  // Filled in but not confirmed, so the engine must still hide the one person who has this value.
+  await button(page, 'Choose privacy').click();
+  await generate(page);
+  expect(await text(await download(page, 'Download CSV'))).not.toContain('Zyxomma');
+
+  await page.getByRole('button', { name: /Columns/ }).click();
+  await button(page, 'Set public values').first().click();
+  const list = page.getByLabel('Public values, one on each line');
+  await list.fill('baker\njudge\nnurse');
+  await expect(page.getByText(/Only a few rows have/)).toHaveCount(0);
+  await button(page, 'Make these public').click();
+  await expect(page.getByText('3 values are public.')).toBeVisible();
+  await button(page, 'Hide rare values again').click();
+  await expect(button(page, 'Set public values').first()).toBeVisible();
+});
+
+test('a file with no column names doesn’t publish its first person', async ({ page }) => {
+  const rows = Array.from({ length: 1500 }, (_, i) => `${1950 + (i % 50)},${'FM'[i % 2]},${['Flu', 'Asthma'][i % 2]}`);
+  await add(page, file('visits.csv', ['1987,F,HIV', ...rows].join('\n')));
+  await expect(page.getByText('Is the first row somebody’s data?')).toBeVisible();
+  await button(page, 'Choose privacy').click();
+  await step(page, 'Check the columns');
+  await expect(page.getByRole('alert')).toContainText('Is the first row somebody’s data?');
+  await button(page, 'Yes, it’s data').click();
+  await expect(page.getByRole('heading', { level: 2, name: 'column_1' })).toBeVisible();
+  await expect(page.getByText(/We read 1,501 rows/)).toBeVisible();
+  await button(page, 'Choose privacy').click();
+  await generate(page);
+  const csv = await text(await download(page, 'Download CSV'));
+  expect(csv.split(/\r?\n/)[0]).toBe('column_1,column_2,column_3');
+  expect(csv).not.toContain('HIV');
+});
+
+test('column names that only look like data can be kept', async ({ page }) => {
+  await add(page, file('sales.csv', 'shop,2023,2024\n' + 'Leeds,10,12\nYork,11,15\nHull,9,8\n'.repeat(500)));
+  await button(page, 'No, they’re column names').click();
+  await button(page, 'Choose privacy').click();
+  await step(page, 'Choose a privacy level');
+  await page.getByRole('button', { name: /Columns/ }).click();
+  await expect(page.getByRole('heading', { level: 2, name: '2023' })).toBeVisible();
+  await expect(page.getByText('Is the first row somebody’s data?')).toHaveCount(0);
+});
+
+test('rows with no ID are left out, and the page says how many', async ({ page }) => {
+  const rows = Array.from({ length: 1500 }, (_, i) => `${i % 3 ? `p${i % 400}` : ''},${['nurse', 'judge'][i % 2]}`);
+  await add(page, file('visits.csv', ['patient_id,job', ...rows].join('\n')));
+  await expect(page.getByText(/500 rows have no patient_id/)).toBeVisible();
+  await page.getByText('No', { exact: true }).click();
+  await expect(page.getByText(/rows have no patient_id/)).toHaveCount(0);
+});
+
+test('amounts with symbols are explained instead of quietly lost', async ({ page }) => {
+  const rows = Array.from({ length: 1200 }, (_, i) => `"$${40 + (i % 50)},${100 + (i % 800)}",${20 + (i % 40)}`);
+  await add(page, file('pay.csv', ['salary,age', ...rows].join('\n')));
+  await expect(page.getByText(/These look like numbers/)).toHaveCount(1);
+  await expect(page.getByLabel('What salary holds')).toHaveValue('category');
 });
 
 test('works with the keyboard alone, and each step starts at its heading', async ({ page }) => {

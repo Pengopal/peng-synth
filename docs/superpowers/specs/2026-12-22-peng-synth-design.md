@@ -30,7 +30,7 @@ reveal about any one person.
 
 | Who | What they do | What the design gives them |
 |---|---|---|
-| A developer filling a test database | Drops an export, asks for 100,000 rows from 8,000 | Any output size; same column names, order and formats, so existing import scripts work |
+| A developer filling a test database | Drops an export, asks for 100,000 rows from 8,000 | Any output size; same column names and order, and dates and decimals written the same way |
 | Someone sending data to a vendor | Drops a file, sends the result with proof of how it was made | A one-page data sheet to attach |
 | Someone preparing a demo or class | Wants believable names and values | Invented names, emails and IDs in place of real ones |
 | Someone curious or sceptical | Tries it without their own data | A built-in sample, and a page that works with Wi-Fi off |

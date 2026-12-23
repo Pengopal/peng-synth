@@ -23,7 +23,7 @@ pub fn data_sheet(c: &Certificate, q: &Quality, plan: &Plan, file_name: &str) ->
 
     let people = match c.rows_per_person {
         1 => "One row per person. If someone appeared in several rows, their protection is weaker.".to_owned(),
-        k => format!("Up to {k} rows per person. Any more were left out before starting."),
+        k => format!("Up to {k} rows per person. Any more were left out before starting, and so were rows with no ID."),
     };
     // Writing to a string cannot fail, so the results below are ignored.
     let _ = write!(

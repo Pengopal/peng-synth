@@ -13,6 +13,9 @@ const overview = (fileName: string): Overview => ({
   plan: { columns: [spec('job', 'category'), spec('age', 'number')], person: null },
   readings: [[spec('job', 'category'), spec('job', 'drop')], [spec('age', 'category'), spec('age', 'number')]],
   examples: [['nurse'], ['30']],
+  gaps: [0, 0],
+  almostNumbers: [false, false],
+  namesLookLikeData: true,
 });
 const result = { summary: {}, total: { epsilon: 3, delta: 1e-6 } } as Result;
 const after = (...actions: Action[]): State => actions.reduce(reduce, initial);
@@ -45,6 +48,16 @@ test('changing a column replaces its whole description', () => {
   expect(s.plan?.columns.map((c) => c.role)).toEqual(['drop', 'number']);
 });
 
+test('an engine that will not start leaves nothing open', () => {
+  const s = after(...opened, { type: 'failed', error: 'no-engine' });
+  expect([s.step, s.file, s.plan]).toEqual(['file', null, null]);
+});
+
+test('the question about column names is asked once', () => {
+  const s = after(...opened, { type: 'namesAreFine' }, { type: 'go', step: 'privacy' }, { type: 'go', step: 'columns' });
+  expect(s.file?.overview.namesLookLikeData).toBe(false);
+});
+
 test('a result is out of date once the plan changes', () => {
   const s = after(...opened, { type: 'finished', epsilon: 3, result }, { type: 'column', index: 0, spec: spec('job', 'drop') });
   expect(s.result).toBeNull();
@@ -59,7 +72,7 @@ describe('how many rows', () => {
 });
 
 test('every problem is explained in words, with what to do about it', () => {
-  for (const code of ['empty', 'no-rows', 'too-big', 'too-many-rows', 'too-many-columns', 'not-utf8', 'arithmetic', 'crashed', 'no-randomness']) {
+  for (const code of ['empty', 'no-rows', 'too-big', 'too-many-rows', 'too-many-columns', 'not-utf8', 'arithmetic', 'crashed', 'no-engine', 'no-randomness']) {
     expect(explain(code)).toMatch(/^[A-Z].+\.$/);
     expect(explain(code)).not.toMatch(/went wrong/);
   }

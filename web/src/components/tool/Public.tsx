@@ -1,34 +1,62 @@
 import { useState } from 'react';
-import type { ColumnSpec } from '../../worker/generated/peng_synth';
+import type { ColumnSpec, Listed } from '../../worker/generated/peng_synth';
 
 interface Props {
   spec: ColumnSpec;
   onChange: (spec: ColumnSpec) => void;
 }
 
-/** A list anyone could know, such as provinces, can be kept in full. The person checks it before it counts as public. */
-export function PublicValues({ spec, onChange, valuesOf }: Props & { valuesOf: (column: string) => Promise<string[] | null> }) {
-  const [text, setText] = useState(spec.publicValues?.join('\n') ?? '');
+/**
+ * A list anyone could know, such as provinces, can be kept in full. It starts from the real values, which aren't public
+ * just because they're in the file, so nothing counts until the person has looked and agreed.
+ */
+export function PublicValues({ spec, onChange, valuesOf }: Props & { valuesOf: (column: string) => Promise<Listed | null> }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [rare, setRare] = useState<string[]>([]);
   const [tooMany, setTooMany] = useState(false);
-  const save = (next: string) => {
-    setText(next);
-    const values = next.split('\n').map((v) => v.trim()).filter(Boolean);
-    onChange({ ...spec, publicValues: values.length ? values : null });
-  };
+  const agreed = spec.publicValues;
+  const listed = lines(draft ?? '');
+  const doubtful = rare.filter((v) => listed.includes(v));
+
   async function start() {
-    const values = await valuesOf(spec.name);
-    if (values) save(values.join('\n'));
-    else setTooMany(true);
+    const found = await valuesOf(spec.name);
+    if (!found) return setTooMany(true);
+    setRare(found.rare);
+    setDraft((agreed ?? found.values).join('\n'));
   }
-  if (spec.publicValues || text) {
+  function agree() {
+    onChange({ ...spec, publicValues: listed.length ? listed : null });
+    setDraft(null);
+  }
+
+  if (draft !== null) {
     return (
       <div className="public">
         <label>
           Public values, one on each line
-          <textarea className="control" rows={5} value={text} onChange={(e) => save(e.target.value)} />
+          <textarea className="control" rows={5} value={draft} onChange={(e) => setDraft(e.target.value)} />
         </label>
-        <p className="hint">Remove anything that isn’t common knowledge. Everything on this list can appear in the new file.</p>
-        <button type="button" className="link" onClick={() => save('')}>Hide rare values again</button>
+        <p className="hint">These come from your file. Remove anything that isn’t common knowledge, because all of them can appear in the new one.</p>
+        {doubtful.length > 0 && (
+          <p className="hint hint--warning">
+            Only a few rows have {some(doubtful)}. Making {doubtful.length === 1 ? 'it' : 'them'} public could point at someone.
+          </p>
+        )}
+        <div className="public__choices">
+          <button type="button" className="btn btn--secondary" onClick={agree}>Make these public</button>
+          <button type="button" className="link" onClick={() => setDraft(null)}>Cancel</button>
+        </div>
+      </div>
+    );
+  }
+  if (agreed) {
+    return (
+      <div className="public">
+        <p className="hint">{agreed.length} {agreed.length === 1 ? 'value is' : 'values are'} public.</p>
+        <div className="public__choices">
+          <button type="button" className="link" onClick={start}>Change the list</button>
+          <button type="button" className="link" onClick={() => onChange({ ...spec, publicValues: null })}>Hide rare values again</button>
+        </div>
       </div>
     );
   }
@@ -38,6 +66,12 @@ export function PublicValues({ spec, onChange, valuesOf }: Props & { valuesOf: (
     <button type="button" className="link" onClick={start}>Set public values</button>
   );
 }
+
+const lines = (text: string) => text.split('\n').map((v) => v.trim()).filter(Boolean);
+
+/** The first few, so that a long list doesn't fill the page. */
+const some = (values: string[]) =>
+  values.length > 5 ? `${values.slice(0, 5).join(', ')} and ${values.length - 5} more` : new Intl.ListFormat('en').format(values);
 
 const DAY = 86_400_000;
 

@@ -3,7 +3,7 @@ use crate::{
     SyntheticTable,
     domain::{Cell, Domain},
     fakes::fake_column,
-    infer::format_date,
+    infer::{FIRST_DAY, LAST_DAY, format_date},
     random::RandomSource,
     table::Table,
     types::{ColumnSpec, FakeKind, Plan, Role},
@@ -69,15 +69,16 @@ fn pick_step(fine: &[f64], rng: &mut impl RandomSource) -> usize {
 
 /// Writes a whole number of units as a date, or as a number with the column's usual decimals.
 pub(crate) fn show_units(units: i64, spec: &ColumnSpec) -> String {
-    if let (Role::Date, Some(format)) = (spec.role, spec.date_format) {
-        return format_date(units, format);
-    }
-    let unit = 10i64.pow(u32::from(spec.decimals.min(15)));
+    let is_date = spec.role == Role::Date;
+    let unit = if is_date { 1 } else { 10i64.pow(u32::from(spec.decimals.min(15))) };
     // The last step of a range can reach a little past the end the person gave.
     let units = spec.range.map_or(units, |(lo, hi)| {
         let end = |x: f64| (x * unit as f64).round() as i64;
         units.clamp(end(lo).min(end(hi)), end(hi))
     });
+    if let (true, Some(format)) = (is_date, spec.date_format) {
+        return format_date(units.clamp(FIRST_DAY, LAST_DAY), format);
+    }
     if spec.decimals == 0 {
         return units.to_string();
     }
@@ -150,6 +151,20 @@ mod tests {
             decoded(domain(spec, vec![Cell::Range { lo: 0, width: 1, fine: vec![1.0] }]), vec![0]),
             ["01/01/1970"]
         );
+    }
+
+    #[test]
+    fn dates_stay_inside_a_public_range_and_the_calendar() {
+        let format = Some(DateFormat { order: DateOrder::Ymd, separator: '-' });
+        let spec = ColumnSpec { date_format: format, ..ColumnSpec::new("seen", Role::Date) };
+        let public = ColumnSpec { range: Some((0.0, 9.0)), ..spec.clone() };
+        let past_the_end = vec![Cell::Range { lo: 0, width: 7, fine: vec![1.0; 2] }];
+        let out = decoded(domain(public, past_the_end), vec![0; 500]);
+        assert!(out.iter().all(|d| d.as_str() <= "1970-01-10"), "{:?}", out.iter().max());
+        // 9999-12-31 is a common way to say "no end date".
+        let far = vec![Cell::Range { lo: 2_932_800, width: 5000, fine: vec![1.0] }];
+        let out = decoded(domain(spec, far), vec![0; 500]);
+        assert!(out.iter().all(|d| d.len() == 10 && d.as_str() <= "9999-12-31"), "{:?}", out.iter().max());
     }
 
     #[test]

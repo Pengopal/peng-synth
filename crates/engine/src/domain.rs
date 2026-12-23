@@ -71,6 +71,9 @@ pub(crate) struct Encoded {
 }
 
 /// Limits how many rows any one person has, choosing which to keep at random.
+///
+/// Rows with no ID are left out. Nobody can say whose they are, and treating them as one person would let strangers push
+/// each other's rows in and out, so one person could change more than the noise is sized for.
 pub(crate) fn cap_rows(
     t: &RealTable,
     person: Option<&Person>,
@@ -90,7 +93,8 @@ pub(crate) fn cap_rows(
     let mut kept: Vec<usize> = order
         .into_iter()
         .filter(|r| {
-            let n = seen.entry(who.get(*r).map_or("", String::as_str)).or_insert(0);
+            let Some(id) = who.get(*r).filter(|id| !is_gap(id)) else { return false };
+            let n = seen.entry(id).or_insert(0);
             *n += 1;
             *n <= person.max_rows
         })
@@ -566,6 +570,24 @@ mod tests {
         }
         assert_ne!(a, b, "which rows are kept should be random");
         assert!(cap_rows(&t, Some(&Person { column: "nope".into(), max_rows: 3 }), &mut seeded(8)).is_err());
+    }
+
+    #[test]
+    fn rows_without_an_id_are_left_out_so_nobody_can_affect_anyone_elses() {
+        // Five strangers whose ID is missing, in every way a file can say so, and someone who may or may not be there.
+        let strangers = ["", "NA", "", "null", "N/A"];
+        let with = |visits: usize| {
+            let ids =
+                strangers.iter().map(|s| (*s).to_owned()).chain((0..visits).map(|_| "p1".into())).chain(["p2".into()]);
+            let ids: Vec<String> = ids.collect();
+            table(&[("who", ids)])
+        };
+        let person = Person { column: "who".into(), max_rows: 3 };
+        for seed in 0..50 {
+            let kept = |visits| cap_rows(&with(visits), Some(&person), &mut seeded(seed)).unwrap().0.columns.remove(0);
+            assert_eq!(kept(0), ["p2"]);
+            assert_eq!(kept(10), ["p1", "p1", "p1", "p2"]);
+        }
     }
 
     #[test]

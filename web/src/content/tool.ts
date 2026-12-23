@@ -14,8 +14,8 @@ export const roles: Record<Role, string> = {
 export const outcomes: Record<Role, string> = {
   category: 'Common values stay. Rare ones become “Other”.',
   number: 'New numbers that follow the same spread.',
-  date: 'New dates that follow the same spread.',
-  identifier: 'Invented from scratch. The real values are never used.',
+  date: 'New dates that follow the same spread. Times of day are left out.',
+  identifier: 'Invented from scratch. The real values are never copied.',
   drop: 'Not in the new file.',
 };
 
@@ -59,6 +59,7 @@ const problems: Record<string, string> = {
   'not-utf8': 'This doesn’t look like a CSV text file. In Excel, choose Save As, then “CSV UTF-8”, and add that file.',
   arithmetic: 'The numbers grew too large to keep the privacy guarantee, so we stopped. Try fewer columns.',
   crashed: 'The engine stopped, most likely because this file needs more memory than the browser allows. Try a smaller file.',
+  'no-engine': 'The engine couldn’t load. Check your connection, reload the page, then add your file again.',
   'no-randomness': 'Your browser couldn’t supply secure random numbers, so there’d be no privacy. Try another browser.',
 };
 
@@ -68,6 +69,7 @@ export function explain(error: string): string {
   if (code === 'malformed') {
     return `Something is wrong at ${detail}. It has more values than there are columns, often because of a missing quote mark.`;
   }
+  if (code === 'open-quote') return `A quote mark at ${detail} never closes, so the rest of the file can’t be read. Fix it, then add the file again.`;
   if (code === 'bad-plan' && detail) return `${detail.charAt(0).toUpperCase()}${detail.slice(1)}.`;
   return problems[code] ?? 'Something went wrong. Add the file again, and if it keeps happening, try another browser.';
 }
