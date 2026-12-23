@@ -5,6 +5,8 @@
   padding-block: var(--space-5) var(--space-9);
   font-size: var(--fs-ui);
   line-height: 1.5;
+  /* Part of this file, so that a later screen never has to fetch it. The network may be off by then. */
+  --opal-mosaic: url('../../../public/brand/opal-mosaic.webp?inline');
 }
 /* :where keeps these resets weak, so that any class below can set its own space. */
 :where(.tool) :where(p, h1, h2, h3, ul, ol, fieldset) {

@@ -28,6 +28,9 @@ test.beforeEach(({ page }) => page.goto('/app'));
 
 test('the sample gives a finished file in four clicks, offline, with no requests', async ({ page, context }) => {
   await expect(button(page, 'Use sample data')).toBeVisible();
+  // The logo's picture is usually still in memory, which would hide a later screen asking for it again.
+  await context.route('**/brand/**', (route) => route.abort());
+  await page.reload();
   // The page loads the engine at once, so it can be unplugged before a file is ever added.
   await page.waitForLoadState('networkidle');
   await context.setOffline(true);
