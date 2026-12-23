@@ -69,7 +69,8 @@ You need Rust, Node.js 24 or newer, and Chrome for the browser tests. In `web`, 
 - **Explain the privacy cost.** A change to what the engine measures says in the pull request how far one person can move
   it, and has a test.
 - **All privacy code is Rust**, and the engine stays free of browser code, `unsafe` code and random-number crates.
-- **No network, storage, analytics or third-party files.** The tests fail if a page makes a request.
+- **No network, storage, analytics or third-party files in the tool.** The tests fail if it makes a request. Only the home
+  and Method pages count visits, with Cloudflare Web Analytics.
 - **Numbers on the site come from the engine.** After changing it, run the commands at the top of
   `crates/eval/src/main.rs`. The tests fail if the site is out of date.
 - **Plain language.** Say "How private?", not "epsilon". Never call the method the best or the most accurate.

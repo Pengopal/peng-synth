@@ -105,7 +105,7 @@ export const game = {
 
 export const proof = {
   title: 'Don’t take our word for it',
-  lead: 'Your file stays in this tab, and your browser enforces it. This rule comes with every page, and blocks the connections a page uses to send data. Even to us.',
+  lead: 'Your file stays in this tab, and your browser enforces it. This rule comes with the tool, and blocks the connections a page uses to send data. Even to us. This page has one exception: it counts visits with Cloudflare Web Analytics, without cookies. The tool doesn’t.',
   code: 'connect-src \'none\'',
   page: 'This page',
   internet: 'The internet',

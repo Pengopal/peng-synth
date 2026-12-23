@@ -207,8 +207,9 @@ in several rows and the user says they don't, the guarantee is weaker.
 
 ## Keeping the data in the tab
 
-- No backend, no analytics and no third-party scripts anywhere on the site.
-- A Content Security Policy with `connect-src 'none'`, sent both in the page and as a header, so the browser refuses
+- No backend. No analytics or third-party scripts in the tool. The home and Method pages count visits with Cloudflare Web
+  Analytics, which the owner asked for on 2026-12-23.
+- A Content Security Policy with `connect-src 'none'` (on the two counted pages, only the visit counter's address), sent both in the page and as a header, so the browser refuses
   page requests, sockets and beacons.
 - Nothing is written to cookies, local storage or IndexedDB. Closing the tab erases everything.
 - Automated tests run the whole flow with the network off and fail on any request after load.

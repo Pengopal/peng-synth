@@ -8,8 +8,18 @@ interface Props {
   description: string;
   /** Whether search engines should list the page. */
   listed?: boolean;
+  /** Lets Cloudflare Web Analytics count visits. Never on a page that opens people's files. */
+  countVisits?: boolean;
 }
-const { title, description, listed = true } = Astro.props;
+const { title, description, listed = true, countVisits = false } = Astro.props;
+if (countVisits) {
+  // Cloudflare adds its script to the page. It reports to this one address on our own site, and nothing else gets out.
+  Astro.csp?.insertScriptResource("'self'");
+  Astro.csp?.insertScriptResource('https://static.cloudflareinsights.com');
+  Astro.csp?.insertDirective(`connect-src ${new URL('/cdn-cgi/rum', Astro.site).href}`);
+} else {
+  Astro.csp?.insertDirective("connect-src 'none'");
+}
 const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ''), Astro.site).href;
 ---
 

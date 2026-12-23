@@ -61,8 +61,9 @@ No outside expert has reviewed the engine yet.
 
 ## Nothing leaves the tab
 
-The site has no server to send a file to, no analytics and no third-party scripts. Every page also comes with a browser
-rule, `connect-src 'none'`, that blocks the connections a page uses to send data. The engine is built into the worker's
+The site has no server to send a file to. The tool has no analytics and no third-party scripts, and it comes with a browser
+rule, `connect-src 'none'`, that blocks the connections a page uses to send data. The home and Method pages never open a
+file. They count visits with Cloudflare Web Analytics, without cookies, and can't send anything anywhere else. The engine is built into the worker's
 script, so the tool keeps working with the network off. Automated tests run the whole flow offline and fail if the page
 makes any request.
 
