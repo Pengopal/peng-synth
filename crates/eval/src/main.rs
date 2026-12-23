@@ -1,6 +1,8 @@
 //! `cargo run --release -p peng-synth-eval -- benchmark --data adult.csv [--target income] [--also name=file.csv]…`
+//! `cargo run --release -p peng-synth-eval -- hero > web/src/content/hero-data.json`
 mod benchmark;
 mod forest;
+mod hero;
 mod metrics;
 mod rng;
 
@@ -38,6 +40,10 @@ fn run(args: &[String]) -> Result<bool, Box<dyn Error>> {
             println!("{report}");
             Ok(passed)
         }
-        _ => Err("usage: peng-synth-eval benchmark --data <file.csv>".into()),
+        Some("hero") => {
+            println!("{}", hero::run()?);
+            Ok(true)
+        }
+        _ => Err("usage: peng-synth-eval benchmark --data <file.csv>, or peng-synth-eval hero".into()),
     }
 }

@@ -1,7 +1,26 @@
 ---
+import Header from '../components/Header.astro';
+import Hero from '../components/landing/Hero.astro';
 import Base from '../layouts/Base.astro';
 ---
 
 <Base title="PengSynth: share the data, not the people in it" description="Turn a CSV of real people into invented ones, in your browser. Nothing is uploaded.">
-  <main id="main"><h1>Share the data. Not the people in it.</h1></main>
+  <Header>
+    <nav aria-label="Main">
+      <ul role="list">
+        <li><a href="/method">Method</a></li>
+        <li><a href="/app">Open the tool</a></li>
+      </ul>
+    </nav>
+  </Header>
+  <main id="main" tabindex="-1">
+    <Hero />
+  </main>
 </Base>
+
+<style>
+  main { outline: none; }
+  ul { display: flex; gap: var(--space-5); margin: 0; padding: 0; list-style: none; font-size: var(--fs-ui); font-weight: var(--fw-strong); }
+  a { padding-block: var(--space-3); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 6px; }
+</style>

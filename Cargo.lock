@@ -419,6 +419,8 @@ dependencies = [
  "csv",
  "peng-synth-engine",
  "rand_chacha",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

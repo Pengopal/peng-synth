@@ -1,0 +1,140 @@
+---
+import data from '../../content/hero-data.json';
+import { count, hero, inWords } from '../../content/landing';
+import Rows from './Rows.astro';
+
+const all = data.facts.length;
+/** Rows left once the first `n` facts are known. */
+const left = (side: 'real' | 'synthetic', n: number) => data[side].counts[2 ** n - 1] ?? 0;
+const at = (column: string) => data.columns.indexOf(column);
+const matches = (side: 'real' | 'synthetic') => data[side].rows.filter((r) => data.facts.every((f) => r.values[at(f.column)] === f.value));
+const diagnoses = (side: 'real' | 'synthetic') => [...new Set(matches(side).map((r) => r.values[at('diagnosis')] ?? ''))];
+
+const found = diagnoses('real')[0]?.toLowerCase();
+const fits = left('synthetic', all);
+const kinds = inWords(diagnoses('synthetic').length).toLowerCase();
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <h1 id="hero-title">{hero.title.map((line) => <span>{line} </span>)}</h1>
+
+  <div class="hero__start">
+    <p>{hero.lead}</p>
+    <div class="hero__actions">
+      <a class="btn btn--primary" href="/app">{hero.start}</a>
+      <a class="hero__sample" href="/app">{hero.sample}</a>
+    </div>
+  </div>
+
+  <div class="find">
+    <h2>{hero.known}</h2>
+    <ul role="list">
+      <li>
+        <span>{hero.everyone}</span>
+        {(['real', 'synthetic'] as const).map((side) => <span class:list={['find__left', `in-${side}`]}>{count(left(side, 0))}</span>)}
+      </li>
+      {hero.facts.map((fact, i) => (
+        <li>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5"></rect><path d="m5.5 10.4 3 3 6-6.6"></path></svg>
+          <span>{fact}</span>
+          {(['real', 'synthetic'] as const).map((side) => (
+            <span class:list={['find__left', `in-${side}`]}>{count(left(side, i + 1))}<span class="visually-hidden"> rows left</span></span>
+          ))}
+        </li>
+      ))}
+    </ul>
+    <p class="find__answer in-real">
+      <strong>One row fits, so it’s hers.</strong> The file has no names, and you still know she was treated for {found}.
+    </p>
+    <p class="find__answer in-synthetic">
+      <strong>{inWords(fits)} rows fit, and none is hers.</strong> They show {kinds} different diagnoses, and every row is invented.
+    </p>
+    <p class="find__made">{hero.made}</p>
+  </div>
+
+  <div class="file">
+    <div class="file__bar">
+      {(['real', 'synthetic'] as const).map((side) => (
+        <p class:list={['file__name', `in-${side}`]}><span>{hero[side].file}</span> {hero[side].note}</p>
+      ))}
+      <fieldset class="switch">
+        <legend class="visually-hidden">{hero.switch}</legend>
+        <label><input type="radio" name="file" value="real" checked />{hero.real.label}</label>
+        <label><input type="radio" name="file" value="synthetic" />{hero.synthetic.label}</label>
+      </fieldset>
+    </div>
+    <div class="file__rows">
+      <div class="rows-real"><Rows side="real" caption="The visit that fits all three facts" bars={62} /></div>
+      <div class="rows-synthetic"><Rows side="synthetic" caption="The invented visits that fit all three facts" bars={24} /></div>
+    </div>
+    {(['real', 'synthetic'] as const).map((side) => (
+      <p class:list={['file__size', `in-${side}`]}>A few of the {count(left(side, 0))} rows. Each bar is one you’ve ruled out.</p>
+    ))}
+  </div>
+</section>
+
+<style>
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1fr) 23.5rem; column-gap: var(--space-7); align-items: start;
+    width: min(100% - 2 * var(--tool-gutter), var(--tool-max)); margin-inline: auto;
+    padding-block: clamp(var(--space-6), 4.5vw, 3.5rem) var(--space-9);
+  }
+  p { margin: 0; }
+
+  h1 { grid-column: 1; font-size: clamp(2.125rem, 5.9vw, 4.5rem); line-height: 1.04; letter-spacing: -0.045em; }
+  h1 span { display: block; }
+  .hero__start { grid-column: 2; align-self: end; display: grid; gap: var(--space-4); }
+  .hero__start > p { line-height: 1.5; text-wrap: balance; }
+  .hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+  .hero__sample { padding-block: var(--space-2); color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .hero__sample:hover { color: var(--text); }
+
+  .file { grid-column: 1; grid-row: 2; margin-top: var(--space-6); }
+  .find { grid-column: 2; grid-row: 2; margin-top: var(--space-6); }
+
+  .file__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: var(--control-h); }
+  .file__name { display: flex; flex-wrap: wrap; column-gap: var(--space-2); color: var(--muted); font-size: 0.875rem; }
+  .file__name span { color: var(--text); font-family: var(--font-mono); }
+  .file__rows { display: grid; margin-top: var(--space-3); overflow: hidden; border: var(--border-w) solid var(--control-border); border-radius: var(--radius-card); background: var(--surface); }
+  .file__size { margin-top: var(--space-2); color: var(--muted); font-size: 0.875rem; }
+
+  .switch { display: inline-flex; margin: 0; padding: 0; border: var(--border-w) solid var(--control-border); border-radius: var(--radius-control); font-size: var(--fs-ui); }
+  .switch label { position: relative; display: grid; place-items: center; min-height: calc(var(--control-h) - 2px); padding: 0 var(--space-4); border-radius: calc(var(--radius-control) - 1px); cursor: pointer; }
+  .switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .switch label:has(:checked) { background: var(--text); color: var(--bg); }
+  .switch label:has(:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); }
+
+  .find h2 { display: flex; align-items: center; min-height: var(--control-h); font-size: var(--fs-section); line-height: 1.35; letter-spacing: -0.01em; }
+  .find ul { margin: var(--space-3) 0 0; padding: 0; list-style: none; border-top: var(--border-w) solid var(--border); }
+  .find li { display: flex; align-items: center; gap: var(--space-3); min-height: 3.25rem; border-bottom: var(--border-w) solid var(--border); }
+  .find svg { width: 20px; height: 20px; flex: none; }
+  .find rect { fill: var(--text); }
+  .find path { fill: none; stroke: var(--bg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .find__left { margin-left: auto; font-weight: var(--fw-heading); font-size: 1.25rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .find__answer { margin-top: var(--space-5); text-wrap: pretty; }
+  .find__answer strong { display: block; margin-bottom: var(--space-1); font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.02em; }
+  .find__made { margin-top: var(--space-4); color: var(--muted); font-size: 0.875rem; }
+
+  .hero:has([value='real']:checked) .in-synthetic,
+  .hero:has([value='synthetic']:checked) .in-real { display: none; }
+  /* The two tables share one space, so switching never moves the page. */
+  .file__rows > div { grid-area: 1 / 1; min-width: 0; }
+  .hero:has([value='real']:checked) .rows-synthetic,
+  .hero:has([value='synthetic']:checked) .rows-real { visibility: hidden; }
+
+  @media (max-width: 47.99rem) {
+    /* Always two lines, so that a longer name can't push the switch down. */
+    .file__name { flex-direction: column; }
+  }
+  @media (max-width: 63.99rem) {
+    .hero { grid-template-columns: minmax(0, 1fr); }
+    h1, .hero__start, .find, .file { grid-column: 1; grid-row: auto; }
+    .hero__start { margin-top: var(--space-4); }
+    /* One column reads as a story: what you know, the search, then what it gave away. */
+    .find { display: contents; }
+    .find h2 { margin-top: var(--space-6); }
+    .find ul { margin-top: 0; }
+    .file { margin-top: var(--space-5); }
+    .find__answer, .find__made { order: 1; }
+  }
+</style>

@@ -1,0 +1,92 @@
+---
+// A file drawn as rows. Rows that fit are written out; the rest are bars as long as the words they stand for.
+import data from '../../content/hero-data.json';
+
+interface Props {
+  side: 'real' | 'synthetic';
+  caption: string;
+  /** How many bars to draw around the rows that fit. */
+  bars: number;
+}
+const { side, caption, bars } = Astro.props;
+
+const known = data.facts.map((f) => ({ at: data.columns.indexOf(f.column), value: f.value }));
+const rows = data[side].rows.map((r) => ({ ...r, facts: known.filter((k) => r.values[k.at] === k.value).length }));
+const others = rows.filter((r) => r.facts < known.length);
+// Spread evenly, so that the bars above and below keep the shape of the file.
+const drawn = new Set(Array.from({ length: Math.min(bars, others.length) }, (_, i) => others[Math.floor((i * others.length) / bars)]));
+const shown = rows.filter((r) => r.facts === known.length || drawn.has(r));
+---
+
+<table class:list={['rows', `rows--${side}`]}>
+  <caption class="visually-hidden">{caption}</caption>
+  <thead>
+    <tr>{data.columns.map((c) => <th scope="col" class={`c-${c}`}>{c}</th>)}</tr>
+  </thead>
+  <tbody>
+    {shown.map((r) =>
+      r.facts === known.length ? (
+        <tr class="fits">{r.values.map((v, i) => <td class={`c-${data.columns[i]}`}>{v}</td>)}</tr>
+      ) : (
+        <tr class="bar" data-facts={r.facts} aria-hidden="true">
+          {r.values.map((v, i) => <td class={`c-${data.columns[i]}`}><i class={`w${v.length}`} /></td>)}
+        </tr>
+      ),
+    )}
+  </tbody>
+</table>
+
+<style>
+  .rows { width: 100%; border-collapse: collapse; table-layout: fixed; font: 0.8125rem / 1.4 var(--font-mono); }
+  th { height: 2.25rem; padding: 0 0 0 var(--space-3); border-bottom: var(--border-w) solid var(--border); font-weight: var(--fw-body); text-align: left; color: var(--muted); }
+  .c-area { width: 9%; }
+  .c-birth_year { width: 14%; }
+  .c-sex { width: 7%; }
+  .c-visit_date { width: 15%; }
+  .c-department { width: 18%; }
+  .c-diagnosis { width: 26%; }
+  .c-cost { width: 11%; }
+  tbody::before,
+  tbody::after { content: ''; display: table-row; height: var(--space-2); }
+
+  .bar td { height: 6px; padding: 0 0 0 var(--space-3); line-height: 0; }
+  .bar i { display: block; height: 3px; border-radius: 1px; background: currentColor; }
+  .rows--real .bar { opacity: 0.16; }
+  .rows--real .bar[data-facts='1'] { opacity: 0.3; }
+  .rows--real .bar[data-facts='2'] { opacity: 0.6; }
+
+  /* A little air around the rows that are written out. */
+  .bar:has(+ .fits) td { height: 10px; vertical-align: top; }
+  .fits + .bar td { height: 10px; vertical-align: bottom; }
+
+  .fits td { padding: 0 0 0 var(--space-3); white-space: nowrap; }
+  .rows--real .fits td { height: 3.25rem; background: var(--text); color: var(--bg); font-size: 0.875rem; font-weight: 600; }
+  .rows--synthetic .fits td { height: 1.875rem; }
+
+  /* One mosaic seen through all the bars: each row and column looks at a different part of it. */
+  .rows--synthetic .bar i { height: 4px; background: var(--opal-mosaic) 0 0 / 560px; filter: var(--opal-dim); }
+  .rows--synthetic .bar:nth-child(3n + 1) i { background-position-y: -31px; }
+  .rows--synthetic .bar:nth-child(3n + 2) i { background-position-y: -84px; }
+  .rows--synthetic .bar:nth-child(5n + 3) i { background-position-y: -127px; }
+  .rows--synthetic .c-birth_year i { background-position-x: -161px; }
+  .rows--synthetic .c-visit_date i { background-position-x: -343px; }
+  .rows--synthetic .c-department i { background-position-x: -67px; }
+  .rows--synthetic .c-diagnosis i { background-position-x: -448px; }
+  .rows--synthetic .c-cost i { background-position-x: -246px; }
+
+  /* The page's security policy forbids inline styles, so each length of word has a class. */
+  .w0 { width: 0; } .w1 { width: 1ch; } .w2 { width: 2ch; } .w3 { width: 3ch; } .w4 { width: 4ch; } .w5 { width: 5ch; }
+  .w6 { width: 6ch; } .w7 { width: 7ch; } .w8 { width: 8ch; } .w9 { width: 9ch; } .w10 { width: 10ch; }
+  .w11 { width: 11ch; } .w12 { width: 12ch; } .w13 { width: 13ch; } .w14 { width: 14ch; } .w15 { width: 15ch; }
+  .w16 { width: 16ch; } .w17 { width: 17ch; } .w18 { width: 18ch; } .w19 { width: 19ch; }
+
+  @media (max-width: 47.99rem) {
+    .rows { font-size: 0.75rem; }
+    .c-visit_date, .c-department, .c-cost { display: none; }
+    .c-area { width: 15%; }
+    .c-birth_year { width: 26%; }
+    .c-sex { width: 12%; }
+    .c-diagnosis { width: 47%; }
+    .rows--real .fits td { font-size: 0.8125rem; }
+  }
+</style>
