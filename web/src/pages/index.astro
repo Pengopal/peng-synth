@@ -1,6 +1,15 @@
 ---
+import '../styles/landing.css';
+import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import Cases from '../components/landing/Cases.astro';
+import Copying from '../components/landing/Copying.astro';
+import Ending from '../components/landing/Ending.astro';
+import Game from '../components/landing/Game.astro';
 import Hero from '../components/landing/Hero.astro';
+import Limits from '../components/landing/Limits.astro';
+import Machine from '../components/landing/Machine.astro';
+import Proof from '../components/landing/Proof.astro';
 import Base from '../layouts/Base.astro';
 ---
 
@@ -8,14 +17,22 @@ import Base from '../layouts/Base.astro';
   <Header>
     <nav aria-label="Main">
       <ul role="list">
-        <li><a href="/method">Method</a></li>
+        <li class="wide"><a href="#how">How it works</a></li>
         <li><a href="/app">Open the tool</a></li>
       </ul>
     </nav>
   </Header>
-  <main id="main" tabindex="-1">
+  <main id="main" class="landing" tabindex="-1">
     <Hero />
+    <Cases />
+    <Copying />
+    <Machine />
+    <Game />
+    <Proof />
+    <Limits />
+    <Ending />
   </main>
+  <Footer />
 </Base>
 
 <style>
@@ -23,4 +40,5 @@ import Base from '../layouts/Base.astro';
   ul { display: flex; gap: var(--space-5); margin: 0; padding: 0; list-style: none; font-size: var(--fs-ui); font-weight: var(--fw-strong); }
   a { padding-block: var(--space-3); text-decoration: none; }
   a:hover { text-decoration: underline; text-underline-offset: 6px; }
+  @media (max-width: 29.99rem) { .wide { display: none; } }
 </style>

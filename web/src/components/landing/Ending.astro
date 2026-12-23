@@ -1,0 +1,58 @@
+---
+import { end, hero } from '../../content/landing';
+// Rows of invented people, wider than the screen, sliding past each other as the reader arrives.
+const WIDTH = 2600;
+const row = (r: number) => {
+  const bars: { x: number; width: number }[] = [];
+  for (let x = 0, i = r * 7; x < WIDTH; i++) {
+    const width = 46 + ((i * 61) % 170);
+    bars.push({ x, width });
+    x += width + 18;
+  }
+  return bars;
+};
+const groups = [[0, 1, 2, 3], [4, 5, 6, 7]];
+---
+
+<section class="ending band" aria-labelledby="ending-title">
+  {groups.map((rows, g) => (
+    <>
+      <div class="ending__rows" aria-hidden="true">
+        {rows.map((r) => (
+          <svg viewBox={`0 0 ${WIDTH} 18`} width={WIDTH} height="18">
+            <defs><pattern id={`opal-${r}`} patternUnits="userSpaceOnUse" width="900" height="300" y={-r * 34}><image href="/brand/opal-mosaic.webp" width="900" height="300" preserveAspectRatio="xMidYMid slice"></image></pattern></defs>
+            <g fill={`url(#opal-${r})`}>{row(r).map((b) => <rect x={b.x} width={b.width} height="18" rx="4" />)}</g>
+          </svg>
+        ))}
+      </div>
+      {g === 0 && (
+        <div class="wrap ending__words">
+          <h2 id="ending-title">{end.title}</h2>
+          <div class="ending__actions">
+            <a class="btn btn--primary" href="/app">{hero.start}</a>
+            <a class="sample-link" href="/app#sample">{hero.sample}</a>
+          </div>
+        </div>
+      )}
+    </>
+  ))}
+</section>
+
+<style>
+  .ending { padding-block: var(--space-8); overflow: clip; view-timeline: --ending block; }
+  .ending__rows { contain-intrinsic-height: 114px; display: grid; gap: 14px; justify-content: center; }
+  .ending__rows svg { display: block; max-width: none; }
+  .ending__words { padding-block: clamp(var(--space-8), 9vw, var(--space-9)); }
+  h2 { max-width: 14ch; font-size: clamp(2.75rem, 1.2rem + 6.4vw, 6.25rem); line-height: 1; letter-spacing: -0.05em; }
+  .ending__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-6); }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .ending__rows svg { animation: pass 1ms linear both; animation-timeline: --ending; }
+      .ending__rows svg:nth-child(even) { animation-direction: reverse; }
+      .ending__rows svg:nth-child(3n) { animation-name: pass-far; }
+      @keyframes pass { from { transform: translateX(-160px); } to { transform: translateX(160px); } }
+      @keyframes pass-far { from { transform: translateX(-300px); } to { transform: translateX(300px); } }
+    }
+  }
+</style>

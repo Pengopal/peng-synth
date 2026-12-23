@@ -5,17 +5,22 @@ import data from '../../content/hero-data.json';
 interface Props {
   side: 'real' | 'synthetic';
   caption: string;
-  /** How many bars to draw around the rows that fit. */
-  bars: number;
 }
-const { side, caption, bars } = Astro.props;
+const { side, caption } = Astro.props;
 
 const known = data.facts.map((f) => ({ at: data.columns.indexOf(f.column), value: f.value }));
-const rows = data[side].rows.map((r) => ({ ...r, facts: known.filter((k) => r.values[k.at] === k.value).length }));
-const others = rows.filter((r) => r.facts < known.length);
-// Spread evenly, so that the bars above and below keep the shape of the file.
-const drawn = new Set(Array.from({ length: Math.min(bars, others.length) }, (_, i) => others[Math.floor((i * others.length) / bars)]));
-const shown = rows.filter((r) => r.facts === known.length || drawn.has(r));
+const every = 2 ** known.length - 1;
+/** Which facts are true of each row. Bit 0 stands for the first, as in `counts`. */
+const rows = data[side].rows.map((r) => ({ ...r, facts: known.reduce((mask, k, i) => mask | (r.values[k.at] === k.value ? 1 << i : 0), 0) }));
+const fits = rows.filter((r) => r.facts === every);
+// Rows that nearly fit are few, so keep them all. The rest fill the frame and run past its bottom edge.
+const near = (r: (typeof rows)[number]) => (r.facts & 3) === 3;
+const others = rows.filter((r) => r.facts !== every && (near(r) || r.number % 2 === 0)).slice(0, 78);
+/** How many bars come before each row that fits. All of those rows have to be inside the frame. */
+const gaps = side === 'real' ? [19] : [3, 7, 3, 4, 1, 3, 1, 2];
+const shown: typeof rows = [];
+fits.forEach((r, i) => shown.push(...others.splice(0, gaps[i] ?? 1), r));
+shown.push(...others);
 ---
 
 <table class:list={['rows', `rows--${side}`]}>
@@ -25,10 +30,12 @@ const shown = rows.filter((r) => r.facts === known.length || drawn.has(r));
   </thead>
   <tbody>
     {shown.map((r) =>
-      r.facts === known.length ? (
-        <tr class="fits">{r.values.map((v, i) => <td class={`c-${data.columns[i]}`}>{v}</td>)}</tr>
+      r.facts === every ? (
+        <tr class="open" data-facts={r.facts}>
+          {r.values.map((v, i) => <td class={`c-${data.columns[i]}`}><span>{v}</span><i class={`w${v.length}`} /></td>)}
+        </tr>
       ) : (
-        <tr class="bar" data-facts={r.facts} aria-hidden="true">
+        <tr class="out" data-facts={r.facts} aria-hidden="true">
           {r.values.map((v, i) => <td class={`c-${data.columns[i]}`}><i class={`w${v.length}`} /></td>)}
         </tr>
       ),
@@ -37,7 +44,7 @@ const shown = rows.filter((r) => r.facts === known.length || drawn.has(r));
 </table>
 
 <style>
-  .rows { width: 100%; border-collapse: collapse; table-layout: fixed; font: 0.8125rem / 1.4 var(--font-mono); }
+  .rows { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font: 0.8125rem / 1.4 var(--font-mono); }
   th { height: 2.25rem; padding: 0 0 0 var(--space-3); border-bottom: var(--border-w) solid var(--border); font-weight: var(--fw-body); text-align: left; color: var(--muted); }
   .c-area { width: 9%; }
   .c-birth_year { width: 14%; }
@@ -46,39 +53,54 @@ const shown = rows.filter((r) => r.facts === known.length || drawn.has(r));
   .c-department { width: 18%; }
   .c-diagnosis { width: 26%; }
   .c-cost { width: 11%; }
-  tbody::before,
-  tbody::after { content: ''; display: table-row; height: var(--space-2); }
+  tbody::before { content: ''; display: table-row; height: var(--space-2); }
 
-  .bar td { height: 6px; padding: 0 0 0 var(--space-3); line-height: 0; }
-  .bar i { display: block; height: 3px; border-radius: 1px; background: currentColor; }
-  .rows--real .bar { opacity: 0.16; }
-  .rows--real .bar[data-facts='1'] { opacity: 0.3; }
-  .rows--real .bar[data-facts='2'] { opacity: 0.6; }
+  td { height: 6px; padding: 0 0 0 var(--space-3); line-height: 0; white-space: nowrap; }
+  td span { display: none; }
+  i { display: block; height: 3px; border-radius: 1px; background: currentColor; }
+  /* A row fades as one piece. Fading its bars one by one made slow phones stutter. */
+  .out { opacity: 0.17; }
+  .rows--synthetic .out { opacity: 0.55; }
 
-  /* A little air around the rows that are written out. */
-  .bar:has(+ .fits) td { height: 10px; vertical-align: top; }
-  .fits + .bar td { height: 10px; vertical-align: bottom; }
+  /* The clear border leaves a little air around the rows that are written out. */
+  .open td { border-block: 4px solid transparent; background-clip: padding-box; line-height: 1.4; }
+  .open td span { display: inline; }
+  .open i { display: none; }
+  .rows--real .open td { height: 3.75rem; background-color: var(--text); color: var(--bg); font-size: 0.875rem; font-weight: 600; }
+  .rows--synthetic .open td { height: 2.375rem; }
 
-  .fits td { padding: 0 0 0 var(--space-3); white-space: nowrap; }
-  .rows--real .fits td { height: 3.25rem; background: var(--text); color: var(--bg); font-size: 0.875rem; font-weight: 600; }
-  .rows--synthetic .fits td { height: 1.875rem; }
+  /* A row that's ruled out slides away, and leaves a trace where it was. */
+  @media (prefers-reduced-motion: no-preference) {
+    /* They scatter by going different distances. Starting them at different times made slow phones stutter. */
+    .falls { animation: fall 620ms var(--ease-out); }
+    .falls:nth-child(3n) { animation-name: fall-far; }
+    .falls:nth-child(4n + 1) { animation-name: fall-near; }
+    /* On phones, half of the rows move and the rest go at once. */
+    @media (max-width: 47.99rem) { .falls:nth-child(even) { animation: none; } }
+    @keyframes fall { 0% { transform: none; opacity: 1; } 60% { transform: translateX(90px); opacity: 0; } 61% { transform: none; opacity: 0; } }
+    @keyframes fall-far { 0% { transform: none; opacity: 1; } 60% { transform: translateX(210px); opacity: 0; } 61% { transform: none; opacity: 0; } }
+    @keyframes fall-near { 0% { transform: none; opacity: 1; } 60% { transform: translateX(28px); opacity: 0; } 61% { transform: none; opacity: 0; } }
+    .opens { animation: open 420ms var(--ease-out); }
+    @keyframes open { from { transform: scaleY(0.1); opacity: 0; } }
+  }
 
   /* One mosaic seen through all the bars: each row and column looks at a different part of it. */
-  .rows--synthetic .bar i { height: 4px; background: var(--opal-mosaic) 0 0 / 560px; filter: var(--opal-dim); }
-  .rows--synthetic .bar:nth-child(3n + 1) i { background-position-y: -31px; }
-  .rows--synthetic .bar:nth-child(3n + 2) i { background-position-y: -84px; }
-  .rows--synthetic .bar:nth-child(5n + 3) i { background-position-y: -127px; }
+  .rows--synthetic i { height: 4px; background: var(--opal-mosaic) 0 0 / 560px; filter: var(--opal-dim); }
+  .rows--synthetic tr:nth-child(3n + 1) i { background-position-y: -31px; }
+  .rows--synthetic tr:nth-child(3n + 2) i { background-position-y: -84px; }
+  .rows--synthetic tr:nth-child(5n + 3) i { background-position-y: -127px; }
   .rows--synthetic .c-birth_year i { background-position-x: -161px; }
   .rows--synthetic .c-visit_date i { background-position-x: -343px; }
   .rows--synthetic .c-department i { background-position-x: -67px; }
   .rows--synthetic .c-diagnosis i { background-position-x: -448px; }
   .rows--synthetic .c-cost i { background-position-x: -246px; }
 
-  /* The page's security policy forbids inline styles, so each length of word has a class. */
-  .w0 { width: 0; } .w1 { width: 1ch; } .w2 { width: 2ch; } .w3 { width: 3ch; } .w4 { width: 4ch; } .w5 { width: 5ch; }
-  .w6 { width: 6ch; } .w7 { width: 7ch; } .w8 { width: 8ch; } .w9 { width: 9ch; } .w10 { width: 10ch; }
-  .w11 { width: 11ch; } .w12 { width: 12ch; } .w13 { width: 13ch; } .w14 { width: 14ch; } .w15 { width: 15ch; }
-  .w16 { width: 16ch; } .w17 { width: 17ch; } .w18 { width: 18ch; } .w19 { width: 19ch; }
+  /* The page's security policy forbids inline styles, so each length of word has a class. A letter of
+     JetBrains Mono is 0.6em wide. Using `ch` would lay the table out again whenever a font arrives. */
+  .w0 { width: 0; } .w1 { width: 0.6em; } .w2 { width: 1.2em; } .w3 { width: 1.8em; } .w4 { width: 2.4em; } .w5 { width: 3em; }
+  .w6 { width: 3.6em; } .w7 { width: 4.2em; } .w8 { width: 4.8em; } .w9 { width: 5.4em; } .w10 { width: 6em; }
+  .w11 { width: 6.6em; } .w12 { width: 7.2em; } .w13 { width: 7.8em; } .w14 { width: 8.4em; } .w15 { width: 9em; }
+  .w16 { width: 9.6em; } .w17 { width: 10.2em; } .w18 { width: 10.8em; } .w19 { width: 11.4em; }
 
   @media (max-width: 47.99rem) {
     .rows { font-size: 0.75rem; }
@@ -87,6 +109,6 @@ const shown = rows.filter((r) => r.facts === known.length || drawn.has(r));
     .c-birth_year { width: 26%; }
     .c-sex { width: 12%; }
     .c-diagnosis { width: 47%; }
-    .rows--real .fits td { font-size: 0.8125rem; }
+    .rows--real .open td { font-size: 0.8125rem; }
   }
 </style>

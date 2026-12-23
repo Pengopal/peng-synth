@@ -1,0 +1,112 @@
+---
+import { machine } from '../../content/landing';
+import { BLOCK, columnX, departments, FLOOR, people, place, SIZE, STACK } from '../../scripts/machine';
+
+/** The other cells of a row, as bars. They stay behind when the counting starts. */
+const cells = (i: number) => [
+  { x: 14, width: 32 }, { x: 74, width: 40 }, { x: 146, width: 10 },
+  { x: 316, width: 50 + ((i * 47) % 90) }, { x: 484, width: 84 }, { x: 594, width: 26 + ((i * 13) % 18) },
+];
+const before = people.filter((p) => p.real).map((p) => p.row);
+const after = people.filter((p) => p.newRow >= 0).map((p) => p.newRow);
+const change = (n: number) => (n > 0 ? `+${n}` : `−${-n}`);
+---
+
+<section class="how band" id="how" aria-labelledby="how-title">
+  <div class="wrap how__grid">
+    <div class="how__words">
+      <h2 class="big" id="how-title">{machine.title}</h2>
+      <ol role="list">
+        {machine.steps.map((s, i) => (
+          <li data-to data-now={i === 0}><h3>{s.name}</h3><p>{s.text}</p></li>
+        ))}
+      </ol>
+    </div>
+    <div class="how__stage">
+      <svg class="machine" viewBox={`0 0 ${SIZE.width} ${SIZE.height}`} data-step="0" aria-hidden="true">
+        <defs>
+          <pattern id="machine-opal" patternUnits="userSpaceOnUse" width="640" height="214">
+            <image href="/brand/opal-mosaic.webp" width="640" height="214" preserveAspectRatio="xMidYMid slice"></image>
+          </pattern>
+        </defs>
+        <g class="cells cells--real">{before.map((row) => cells(row).map((c) => <rect x={c.x} y={14 + row * 20 + 3} width={c.width} height="7" rx="2" />))}</g>
+        <g class="cells cells--made" fill="url(#machine-opal)">{after.map((row) => cells(row + 5).map((c) => <rect x={c.x} y={14 + row * 18.5 + 3} width={c.width} height="7" rx="2" />))}</g>
+        <g class="counts">
+          <path d={`M4 ${FLOOR + 4}H636`}></path>
+          {departments.map((d, i) => (
+            <>
+              <text class="counts__name" x={columnX(i)} y={FLOOR + 30}>{d.name}</text>
+              <text class="counts__number counts__number--real" x={columnX(i)} y={FLOOR - d.real * STACK - 14}>{d.real}</text>
+              <text class="counts__number counts__number--noisy" x={columnX(i)} y={FLOOR - d.noisy * STACK - 14}>{d.noisy}<tspan dx="8">{change(d.noisy - d.real)}</tspan></text>
+            </>
+          ))}
+        </g>
+        {people.map((p) => {
+          const at = place(p, p.real ? 0 : 1);
+          return (
+            <g class:list={['block', !p.real && 'away']}>
+              <rect class="person--made" {...at} {...BLOCK} rx="3" fill="url(#machine-opal)"></rect>
+              {p.real && <rect class="person--real" {...at} {...BLOCK} rx="3"></rect>}
+            </g>
+          );
+        })}
+      </svg>
+      <p class="source">{machine.made}</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .how__grid { display: grid; }
+  .how h2 { padding-top: clamp(var(--space-8), 12vw, 10rem); }
+  ol { margin: 0; padding: 0; list-style: none; }
+  h3 { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem); line-height: 1.12; letter-spacing: -0.03em; }
+  li p { max-width: 25rem; margin-top: var(--space-3); font-size: 1.125rem; line-height: 1.55; text-wrap: pretty; }
+  li { color: var(--muted); transition: color 400ms; }
+  li[data-now] { color: var(--text); }
+
+  .machine { display: block; width: 100%; height: 100%; overflow: visible; }
+  .cells, .counts { transition: opacity 500ms; }
+  .cells--real { fill: var(--text); opacity: 0; }
+  .cells--made, .counts { opacity: 0; }
+  [data-step='0'] .cells--real { opacity: 0.3; }
+  [data-step='4'] .cells--made { opacity: 0.75; transition-delay: 500ms; }
+  [data-step='1'] .counts, [data-step='2'] .counts, [data-step='3'] .counts { opacity: 1; }
+  .counts path { stroke: var(--border); stroke-width: 1.5; }
+  .counts text { fill: var(--text); }
+  .counts__name { fill: var(--muted); font: 500 14px var(--font-body); }
+  .counts__number { font: 700 40px var(--font-body); letter-spacing: -0.04em; transition: opacity 400ms 300ms; }
+  .counts__number tspan { fill: var(--gold); font-size: 20px; letter-spacing: 0; }
+  .counts__number--noisy, [data-step='2'] .counts__number--real, [data-step='3'] .counts__number--real, [data-step='4'] .counts__number--real { opacity: 0; }
+  [data-step='2'] .counts__number--noisy, [data-step='3'] .counts__number--noisy { opacity: 1; }
+
+  .block { transition: transform 900ms cubic-bezier(0.5, 0, 0.15, 1), opacity 500ms; }
+  .away { opacity: 0; }
+  .person--real { fill: var(--text); transition: opacity 700ms, visibility 700ms; }
+  [data-step='3'] .person--real, [data-step='4'] .person--real, .away .person--real { opacity: 0; visibility: hidden; }
+
+  @media (max-width: 63.99rem) {
+    .how__stage { position: sticky; top: 0; z-index: 1; grid-row: 2; height: 46vh; padding-block: var(--space-5) var(--space-4); background: var(--bg); border-bottom: var(--border-w) solid var(--border); }
+    .how__stage svg { height: calc(100% - 1.5rem); }
+    .how__words { display: contents; }
+    .how h2 { grid-row: 1; padding-bottom: var(--space-5); }
+    ol { grid-row: 3; }
+    li { min-height: 48vh; padding-top: 7vh; }
+    .counts__name { font-size: 17px; }
+  }
+  @media (min-width: 64rem) {
+    .how__grid { grid-template-columns: 25rem minmax(0, 1fr); column-gap: var(--space-9); }
+    li { display: flex; flex-direction: column; justify-content: center; min-height: 82vh; }
+    li:first-child { min-height: 62vh; }
+    .how__stage { position: sticky; top: 0; display: grid; align-content: center; gap: var(--space-4); height: 100vh; }
+    .how__stage svg { height: auto; max-height: 74vh; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .machine :global(*), li { transition: none !important; }
+  }
+</style>
+
+<script>
+  import { runMachine } from '../../scripts/machine';
+  runMachine(document.querySelector<HTMLElement>('.how')!);
+</script>

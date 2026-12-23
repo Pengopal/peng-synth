@@ -17,13 +17,23 @@ export class Engine {
   load(source: Source): Promise<Overview> {
     this.#end(new Stopped());
     this.#source = source;
+    this.#start();
+    return this.#ask('load', source);
+  }
+
+  /** One count with noise added, several times over. This needs no file. */
+  publish(count: number, epsilon: number, times: number) {
+    if (!this.#worker) this.#start();
+    return this.#ask('publish', { count, epsilon, times });
+  }
+
+  #start() {
     this.#worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' });
     this.#worker.onmessage = (e: MessageEvent<Reply>) => this.#receive(e.data);
     this.#worker.onerror = (e) => {
       e.preventDefault();
       this.#end(new Error('crashed'));
     };
-    return this.#ask('load', source);
   }
 
   values = (column: string) => this.#ask('values', column);

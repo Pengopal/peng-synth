@@ -1,9 +1,13 @@
 //! The only part of the project that knows it runs in a browser. It passes messages between the page and the engine and
 //! decides nothing itself.
 use peng_synth_engine::{
-    Certificate, Chart, Quality, RealTable, Rows, Stage,
+    Certificate, Chart, EngineError, Quality, RealTable, Rows, Stage,
     accountant::{self, Epsilon, Total},
-    charts, clinic_csv, data_sheet, infer_plan, quality_of, read_csv, readings, smallest_group, synthesize,
+    charts, clinic_csv, data_sheet, infer_plan,
+    mechanisms::noisy_counts,
+    quality_of,
+    random::RandomSource,
+    read_csv, readings, smallest_group, synthesize,
     types::{ColumnSpec, FakeKind, Person, Plan, Role},
     write_csv,
 };
@@ -166,6 +170,26 @@ pub fn level_for(plan: Ts<Plan>, epsilon: f64) -> Result<Ts<Level>, JsError> {
     Ok(Level { epsilon, worst_case_guess, smallest_group: smallest_group(&plan.to_rust()?, e) }.into_ts()?)
 }
 
+/// One count, published several times over, for the guessing game on the landing page.
+#[derive(Serialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct Published {
+    pub counts: Vec<f64>,
+    pub worst_case_guess: f64,
+}
+
+#[wasm_bindgen(js_name = publish)]
+pub fn publish(count: u32, epsilon: f64, times: usize) -> Result<Ts<Published>, JsError> {
+    Ok(published(count, epsilon, times, &mut BrowserRandom::new())?.into_ts()?)
+}
+
+/// Each count gets the whole privacy budget, as if it were the only thing ever published. In the tool, counts share it.
+fn published(count: u32, epsilon: f64, times: usize, rng: &mut impl RandomSource) -> Result<Published, EngineError> {
+    let rho = accountant::rho_for(Epsilon::new(epsilon)?);
+    let counts = noisy_counts(&vec![count; times], rho, 1, rng)?.values;
+    Ok(Published { counts, worst_case_guess: accountant::worst_case_guess(rho) })
+}
+
 /// `visits.csv` becomes `visits-synthetic.csv`.
 fn synthetic_name(file_name: &str) -> String {
     let stem = file_name.rsplit_once('.').map_or(file_name, |(stem, _)| stem);
@@ -193,6 +217,18 @@ mod tests {
         assert_eq!(synthetic_name("visits.csv"), "visits-synthetic.csv");
         assert_eq!(synthetic_name("2024.q1.csv"), "2024.q1-synthetic.csv");
         assert_eq!(synthetic_name("visits"), "visits-synthetic.csv");
+    }
+
+    #[test]
+    fn a_published_count_is_noisy_but_centred_on_the_truth() {
+        let p = published(30, 1.0, 4000, &mut BrowserRandom::new()).unwrap();
+        assert_eq!(p.counts.len(), 4000);
+        assert!(p.counts.iter().any(|c| *c != p.counts[0]));
+        // The noise has a standard deviation of 5.5, so the average of 4,000 is within 0.5 of the truth.
+        let mean = p.counts.iter().sum::<f64>() / 4000.0;
+        assert!((mean - 30.0).abs() < 0.5, "{mean}");
+        assert_eq!((p.worst_case_guess * 100.0).round(), 55.0);
+        assert!(published(30, 0.0, 1, &mut BrowserRandom::new()).is_err());
     }
 
     #[test]

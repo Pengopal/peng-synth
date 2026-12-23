@@ -1,4 +1,4 @@
-import { initSync, levelFor, Session, totalAfter } from './generated/peng_synth.js';
+import { initSync, levelFor, publish, Session, totalAfter } from './generated/peng_synth.js';
 import { wasmBytes } from './generated/wasm-bytes';
 import type { Ask, Reply, Requests, Task } from './protocol';
 
@@ -14,6 +14,7 @@ const tasks: { [T in Task]: (ask: Requests[T]['ask'], id: number) => Requests[T]
   },
   values: (column) => open().values(column) ?? null,
   levels: ({ plan, epsilons }) => epsilons.map((e) => levelFor(plan, e)),
+  publish: ({ count, epsilon, times }) => publish(count, epsilon, times),
   run({ plan, epsilon, rows, earlier }, id) {
     const run = open().run(plan, epsilon, rows, (stage: never, done: number) => reply({ id, stage, done }));
     const summary = run.summary();

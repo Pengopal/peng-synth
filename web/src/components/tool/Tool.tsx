@@ -61,6 +61,12 @@ export default function Tool() {
   // A file dropped anywhere is opened here. Otherwise the browser would leave the page to show it.
   const openLatest = useRef(open);
   openLatest.current = open;
+  // The landing page links here with #sample. Clear it, so that a reload starts with an empty page.
+  useEffect(() => {
+    if (location.hash !== '#sample') return;
+    history.replaceState(null, '', location.pathname);
+    void openLatest.current('sample');
+  }, []);
   useEffect(() => {
     const over = (e: DragEvent) => e.preventDefault();
     const drop = (e: DragEvent) => {

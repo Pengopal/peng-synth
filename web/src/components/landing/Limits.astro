@@ -1,0 +1,21 @@
+---
+import { limits } from '../../content/landing';
+---
+
+<section class="limits wrap" aria-labelledby="limits-title">
+  <h2 class="big" id="limits-title">{limits.title}</h2>
+  <dl>{limits.list.map((l) => <div><dt>{l.name}</dt><dd>{l.text}</dd></div>)}</dl>
+</section>
+
+<style>
+  .limits { padding-block: clamp(var(--space-8), 12vw, 10rem); }
+  dl { margin: var(--space-6) 0 0; }
+  dl > div { display: grid; gap: var(--space-1) var(--space-6); padding-block: var(--space-4); border-top: var(--border-w) solid var(--border); }
+  dt { font-size: 1.1875rem; font-weight: var(--fw-heading); line-height: 1.35; letter-spacing: -0.015em; }
+  dd { margin: 0; max-width: 34rem; color: var(--muted); }
+  @media (min-width: 48rem) { dl > div { grid-template-columns: minmax(12rem, 2fr) 3fr; } }
+  @media (min-width: 64rem) {
+    .limits { display: grid; grid-template-columns: 21rem minmax(0, 1fr); column-gap: var(--space-8); }
+    dl { margin-top: 0; }
+  }
+</style>

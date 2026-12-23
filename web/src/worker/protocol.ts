@@ -1,10 +1,12 @@
-import type { Overview, Plan, Stage, Summary, Total, Level } from './generated/peng_synth';
+import type { Overview, Plan, Published, Stage, Summary, Total, Level } from './generated/peng_synth';
 
 /** What the page can ask the engine to do. */
 export interface Requests {
   load: { ask: File | 'sample'; answer: Overview };
   values: { ask: string; answer: string[] | null };
   levels: { ask: { plan: Plan; epsilons: number[] }; answer: Level[] };
+  /** One count with noise added, several times over. Needs no file. */
+  publish: { ask: { count: number; epsilon: number; times: number }; answer: Published };
   /** `earlier` holds the privacy levels of runs already made from this file. */
   run: { ask: { plan: Plan; epsilon: number; rows: number | null; earlier: number[] }; answer: Result };
 }
