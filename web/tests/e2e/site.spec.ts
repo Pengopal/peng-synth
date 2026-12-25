@@ -47,7 +47,32 @@ test('an address that doesn’t exist says so and offers a way on', async ({ pag
   await expect(page).toHaveURL('/');
 });
 
+test('the 404 picture isn’t cut off', async ({ page }) => {
+  await page.goto('/nowhere');
+  const inside = await page.locator('main svg').evaluate((svg: SVGSVGElement) => {
+    const { x, y, width, height } = svg.getBBox();
+    const box = svg.viewBox.baseVal;
+    return x >= 0 && y >= 0 && x + width <= box.width && y + height <= box.height;
+  });
+  expect(inside).toBe(true);
+});
+
 test.describe('the method page', () => {
+  test('the menu marks the section that was picked, even when the page can’t scroll that far', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1200 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/method');
+    const menu = page.getByRole('navigation', { name: 'On this page' });
+    for (const link of await menu.getByRole('link').all()) {
+      await link.click();
+      await expect(link).toHaveAttribute('aria-current', 'location');
+      await expect(menu.locator('[aria-current]')).toHaveCount(1);
+    }
+    // Scrolling away moves the mark on.
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(menu.getByRole('link', { name: 'References' })).not.toHaveAttribute('aria-current');
+  });
+
   test('gives the same numbers as the engine', async ({ page }) => {
     await page.goto('/method');
     const promise = page.getByRole('table', { name: 'What each privacy level promises' });

@@ -225,7 +225,11 @@ const code = 'https://github.com/Pengopal/peng-synth';
   function showCurrentSection() {
     const marker = window.innerHeight * .28;
     let current = headings.findLastIndex(h => h.getBoundingClientRect().top <= marker);
-    if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) current = links.length - 1;
+    if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) {
+      // The last sections can't reach the marker. Prefer the one that was picked, if it's on the screen.
+      const picked = headings.findIndex(h => `#${h.id}` === location.hash && h.getBoundingClientRect().top >= 0);
+      current = picked >= 0 && picked >= current ? picked : links.length - 1;
+    }
     links.forEach((link, index) => {
       if (current === index) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
@@ -233,4 +237,5 @@ const code = 'https://github.com/Pengopal/peng-synth';
   }
   showCurrentSection();
   window.addEventListener('scroll', showCurrentSection, { passive: true });
+  window.addEventListener('hashchange', showCurrentSection);
 </script>

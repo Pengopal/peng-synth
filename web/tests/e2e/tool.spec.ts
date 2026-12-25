@@ -28,7 +28,7 @@ test.beforeEach(({ page }) => page.goto('/app'));
 
 test('the sample gives a finished file in four clicks, offline, with no requests', async ({ page, context }) => {
   await expect(button(page, 'Use sample data')).toBeVisible();
-  // The logo's picture is usually still in memory, which would hide a later screen asking for it again.
+  // A picture can still be in memory, which would hide a later screen asking for it again.
   await context.route('**/brand/**', (route) => route.abort());
   await page.reload();
   // The page loads the engine at once, so it can be unplugged before a file is ever added.
@@ -47,6 +47,10 @@ test('the sample gives a finished file in four clicks, offline, with no requests
   const lines = (await text(csv)).trim().split('\n');
   expect(lines[0]?.trim()).toBe('patient_name,area,birth_year,sex,visit_date,department,diagnosis,cost');
   expect(lines.length).toBeGreaterThan(19_000);
+
+  // The first screen comes back whole, picture included.
+  await button(page, 'Start with another file').click();
+  await expect.poll(() => page.locator('.spreadsheet').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   expect(requests).toEqual([]);
 });
 

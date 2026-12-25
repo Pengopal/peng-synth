@@ -99,6 +99,7 @@ test.describe('the story', () => {
     for (const [step, name] of ['Your file opens in this tab', 'It counts people', 'It blurs every count', 'It lets go of the rows', 'It invents new people'].entries()) {
       await page.getByRole('heading', { name, exact: true }).evaluate((h) => h.scrollIntoView({ block: 'center' }));
       await expect(stage).toHaveAttribute('data-step', String(step));
+      await expect(stage, `the picture for “${name}”`).toBeInViewport({ ratio: 0.99 });
     }
     await expect(stage.locator('.person--real:visible')).toHaveCount(0);
   });

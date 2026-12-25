@@ -3,6 +3,8 @@ import { useRef, useState } from 'react';
 import { explain } from '../../content/tool';
 import type { Source } from '../../worker/client';
 import { Note } from './Note';
+// Part of the script, so that coming back to this screen never has to fetch it. The network may be off by then.
+import spreadsheet from './spreadsheet.webp?inline';
 
 export function AddData({ opening, error, onOpen }: { opening: string | null; error: string | null; onOpen: (s: Source) => void }) {
   const input = useRef<HTMLInputElement>(null);
@@ -21,7 +23,7 @@ export function AddData({ opening, error, onOpen }: { opening: string | null; er
           onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(false)}
           onDrop={() => setOver(false)}
         >
-          <img className="spreadsheet" src="/brand/spreadsheet.webp" width="1254" height="1254" alt="" />
+          <img className="spreadsheet" src={spreadsheet} width="544" height="544" alt="" />
           <div className="sheet__drop" aria-live="polite">
             {opening ? (
               <p className="sheet__title">Reading {opening}…</p>

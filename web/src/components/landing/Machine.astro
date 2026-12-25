@@ -99,6 +99,8 @@ const change = (n: number) => (n > 0 ? `+${n}` : `−${-n}`);
   @media (min-width: 64rem) {
     .how__grid { grid-template-columns: 25rem minmax(0, 1fr); column-gap: var(--space-9); }
     li { display: flex; flex-direction: column; justify-content: center; min-height: max(18rem, 44vh); }
+    /* Taller, so that the picture is still whole when the last step is read. */
+    li:last-child { min-height: max(18rem, 72vh); }
     .how__stage { position: sticky; top: 0; display: grid; align-content: center; gap: var(--space-4); height: 100vh; }
     .how__stage svg { height: auto; max-height: 60vh; }
   }
