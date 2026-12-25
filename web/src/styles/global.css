@@ -81,6 +81,7 @@ a {
 .btn--primary {
   background: var(--text);
   color: var(--bg);
+  font-weight: 700;
 }
 .btn--primary:hover {
   background: var(--accent);

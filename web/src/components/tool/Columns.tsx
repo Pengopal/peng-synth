@@ -33,13 +33,13 @@ export function Columns({ overview, plan, onColumn, onNames, onPerson, valuesOf,
     <section>
       <h1 tabIndex={-1}>Check the columns</h1>
       <p className="lead">
-        We read {overview.rows.toLocaleString('en')} rows and {count} {count === 1 ? 'column' : 'columns'}. Change anything we guessed wrong.
+        We read {overview.rows.toLocaleString('en')} rows and {count} {count === 1 ? 'column' : 'columns'}. Review the detected types and choose how each column should appear in the new file.
       </p>
       {names && <FirstRow names={plan.columns.map((c) => c.name)} unanswered={unanswered} onNames={onNames} />}
       <div className="columns__head" aria-hidden>
         <span>Column</span>
-        <span>What it holds</span>
-        <span>In the new file</span>
+        <span>Data type</span>
+        <span>Synthetic output</span>
       </div>
       <ul className="columns" role="list">
         {plan.columns.map((spec, i) => (
@@ -153,7 +153,7 @@ function SamePerson({ plan, guessed, gaps, onPerson }: { plan: Plan; guessed: Pe
         ) : (
           'For example, one patient with several visits. '
         )}
-        If they can and you say no, they get weaker protection.
+        Choose Yes for repeated records so the privacy limit applies to the person across rows.
       </p>
       <Segmented
         label="Can the same person appear in more than one row?"

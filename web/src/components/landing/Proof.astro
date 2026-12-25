@@ -5,21 +5,16 @@ import { proof } from '../../content/landing';
 <section class="proof" aria-labelledby="proof-title">
   <div class="wrap">
     <div class="proof__top">
-      <h2 class="big" id="proof-title">{proof.title}</h2>
-      <p class="lead">{proof.lead}</p>
+      <div>
+        <h2 class="big" id="proof-title">{proof.title}</h2>
+        <p class="lead">{proof.lead}</p>
+        <div class="proof__try">
+          <button class="btn btn--primary" type="button">{proof.send}</button>
+          <p role="status"></p>
+        </div>
+      </div>
+      <img src="/brand/browser-lock.webp" alt="" width="800" height="800" loading="lazy" />
     </div>
-    <p class="proof__code"><code>{proof.code}</code></p>
-
-    <div class="wire">
-      <p>{proof.page}</p>
-      <div class="wire__run" aria-hidden="true"><i class="wire__packet"></i><i class="wire__wall"></i></div>
-      <p>{proof.internet}</p>
-    </div>
-    <div class="proof__try">
-      <button class="btn btn--primary" type="button">{proof.send}</button>
-      <p role="status"></p>
-    </div>
-
     <div class="proof__checks">
       {proof.checks.map((c) => (
         <div><h3>{c.name}</h3><p>{c.text}</p><a class="sample-link" href={c.link.href}>{c.link.label}</a></div>
@@ -29,54 +24,29 @@ import { proof } from '../../content/landing';
 </section>
 
 <style>
-  .proof { padding-block: clamp(var(--space-8), 12vw, 10rem); background: var(--bg-soft); }
-  .proof__code { margin-top: var(--space-7); font-family: var(--font-mono); font-weight: 600; font-size: clamp(1.75rem, 8.6vw, 6.75rem); line-height: 1; letter-spacing: -0.07em; white-space: nowrap; }
-  .proof__code code { font: inherit; }
-
-  .wire { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); margin-top: var(--space-7); font-weight: var(--fw-strong); font-size: var(--fs-ui); }
-  .wire__run { position: relative; height: 3.5rem; container-type: inline-size; background: linear-gradient(var(--control-border), var(--control-border)) 0 50% / 72% 2px no-repeat; }
-  .wire__wall { position: absolute; left: 72%; top: 0; width: 8px; height: 100%; border-radius: 3px; background: var(--text); }
-  .wire__packet { position: absolute; left: 0; top: calc(50% - 6px); width: 56px; height: 12px; border-radius: 3px; background: var(--text); opacity: 0; }
-
-  .proof__try { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-5); }
-  .proof__try p { font-size: 1.375rem; font-weight: var(--fw-heading); letter-spacing: -0.02em; }
-  @media (scripting: none) { .proof__try { display: none; } }
-
-  .proof__checks { display: grid; gap: var(--space-6); margin-top: var(--space-8); }
-  .proof__checks > div { padding-top: var(--space-4); border-top: 2px solid var(--text); }
-  h3 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.02em; }
-  .proof__checks p { max-width: 30rem; margin-block: var(--space-2); }
-
+  .proof { padding-block: var(--section-space); background: var(--surface); }
+  .proof__top { display: grid; align-items: center; }
+  img { width: min(80%, 26rem); justify-self: center; height: auto; }
+  .proof__try { margin-top: 1.5rem; }
+  .proof__try p { margin-top: .75rem; font-weight: 500; }
+  .proof__checks { display: grid; gap: 2rem; margin-top: 2rem; }
+  .proof__checks > div { border-top: 1px solid var(--border); padding-top: 1.5rem; }
+  h3 { font-size: 1.5rem; letter-spacing: -.04em; }
+  .proof__checks p { max-width: 30rem; margin-block: .5rem; color: var(--muted); }
   @media (min-width: 48rem) {
-    .proof__top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-7); align-items: end; }
-    .proof__checks { grid-template-columns: 1fr 1fr; column-gap: var(--space-7); }
+    .proof__top, .proof__checks { grid-template-columns: 1fr 1fr; gap: 3rem; }
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .wire[data-sent] .wire__packet { animation: refuse 1300ms linear; }
-    .wire[data-sent] .wire__wall { animation: hit 260ms 420ms; }
-    @keyframes refuse {
-      0% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6); }
-      34% { opacity: 1; transform: translateX(calc(72cqw - 56px)); animation-timing-function: ease-out; }
-      62% { opacity: 1; transform: translate(calc(72cqw - 120px), 6px) rotate(-14deg); animation-timing-function: ease-in; }
-      100% { opacity: 0; transform: translate(calc(72cqw - 150px), 64px) rotate(-50deg); }
-    }
-    @keyframes hit { 40% { transform: translateX(5px); } }
-  }
+  @media (scripting: none) { .proof__try { display: none; } }
 </style>
 
 <script>
   import { proof } from '../../content/landing';
   const section = document.querySelector<HTMLElement>('.proof')!;
-  const wire = section.querySelector<HTMLElement>('.wire')!;
   const status = section.querySelector('[role=status]')!;
   section.querySelector('button')!.addEventListener('click', async () => {
     status.textContent = '';
-    delete wire.dataset.sent;
-    void wire.offsetWidth; // So that the animation can play again.
-    wire.dataset.sent = '';
     // A real request, to our own site. The browser's rule stops it before it leaves.
     const refused = await fetch('/favicon.svg', { cache: 'no-store' }).then(() => false, () => true);
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setTimeout(() => (status.textContent = refused ? proof.refused : proof.notRefused), calm ? 0 : 450);
+    status.textContent = refused ? proof.refused : proof.notRefused;
   });
 </script>

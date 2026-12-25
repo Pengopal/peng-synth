@@ -19,13 +19,13 @@ export const example = { columns: data.columns, twice: data.twice.epsilon.toFixe
 
 /** Every step in order. The ones that look at real rows cost part of the budget. */
 export const steps = [
-  { name: 'Limit each person’s rows', share: null, text: 'If you say one person can have several rows, it keeps up to 5 of them, or another number you pick. It chooses which at random, and leaves out rows with no ID. More rows per person means more noise in every step below.' },
-  { name: 'Find where numbers and dates start and end', share: percent(data.shares.ranges), text: 'The true smallest and largest values would give away the most extreme person, so it finds a range with noisy counts instead.' },
-  { name: 'Count each column', share: percent(data.shares.columns), text: 'How many people have each value. Values that too few people share are folded into “Other”.' },
-  { name: 'Choose which columns go together', share: percent(data.shares.choosing), text: 'Every pair gets a noisy score for how closely it’s linked. A pair is kept only if its link is worth the noise it adds to the others.' },
-  { name: 'Count the chosen pairs', share: percent(data.shares.pairs), text: 'How many people have each combination, such as age and diagnosis. Most of the budget goes here, because links are what make the result useful.' },
-  { name: 'Make the counts agree', share: null, text: 'Noise leaves negative counts, and tables that contradict each other. This evens them out, using only the noisy counts.' },
-  { name: 'Invent the rows', share: null, text: 'Random rows are adjusted until their counts match the noisy ones. Names, emails and IDs are made up without looking at yours.' },
+  { name: 'Limit each person’s rows', share: null, text: 'For repeated records, PengSynth randomly keeps up to five rows per person by default. You can change the limit. Rows without an ID are excluded. Higher limits require more noise.' },
+  { name: 'Estimate numeric and date ranges', share: percent(data.shares.ranges), text: 'The true smallest and largest values would give away the most extreme person, so it finds a range with noisy counts instead.' },
+  { name: 'Count each column', share: percent(data.shares.columns), text: 'Count how often each value appears. Values that too few people share are folded into “Other”.' },
+  { name: 'Select related columns', share: percent(data.shares.choosing), text: 'Every pair gets a noisy score for how closely it’s linked. A pair is kept only if its link is worth the noise it adds to the others.' },
+  { name: 'Count the chosen pairs', share: percent(data.shares.pairs), text: 'Count combinations of values, such as age and diagnosis. Most of the budget goes here, because links are what make the result useful.' },
+  { name: 'Make the counts agree', share: null, text: 'Noise can produce negative counts or conflicting totals. PengSynth reconciles them using the noisy counts alone.' },
+  { name: 'Generate synthetic rows', share: null, text: 'Random rows are adjusted until their counts match the noisy ones. Names, emails and IDs are made up without looking at yours.' },
 ];
 
 /** The rows of the table in docs/benchmark.md, by name. */

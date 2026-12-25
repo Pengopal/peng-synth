@@ -2,16 +2,16 @@
 :root {
   /* colour — light theme */
   --white: #ffffff;
-  --bg: #ffffff;
+  --bg: #faf9fa;
   --bg-soft: #f5f6fa;
-  --ink: #08183e;
+  --ink: #101627;
   --accent: #074ff4;
   --project-accent: #78d5ff;
   --ink-deep: #0e1a3a;
   --navy: #2a3d78;
   --gold: #f4b740;
   --text: var(--ink);
-  --muted: #475777;
+  --muted: #434959;
   --border: #dfe3ef;
   --control-border: #7c87a9; /* ≥3:1 on white and soft grey (WCAG 1.4.11) */
   --surface: var(--white);
@@ -57,7 +57,7 @@
   --fw-strong: 500;
 
   /* The tool: fixed sizes, because people work in it rather than read it. */
-  --fs-title: 1.75rem;
+  --fs-title: clamp(1.875rem, 3vw, 2.5rem);
   --fs-section: 1.125rem;
   --fs-ui: 0.9375rem;
   --tool-max: 72rem;

@@ -13,9 +13,9 @@ export const roles: Record<Role, string> = {
 /** What happens to a column, shown beside the choice. */
 export const outcomes: Record<Role, string> = {
   category: 'Common values stay. Rare ones become “Other”.',
-  number: 'New numbers that follow the same spread.',
+  number: 'New numbers with a similar distribution.',
   date: 'New dates that follow the same spread. Times of day are left out.',
-  identifier: 'Invented from scratch. The real values are never copied.',
+  identifier: 'Replace the original values with fictional ones.',
   drop: 'Not in the new file.',
 };
 
@@ -28,9 +28,9 @@ export const fakes: Record<FakeKind, string> = {
 };
 
 export const levels = [
-  { id: 'strict', epsilon: 1, name: 'Strict', use: 'Health, money, or anything you’d hate to see leaked.' },
-  { id: 'balanced', epsilon: 3, name: 'Balanced', use: 'A good fit for most files.' },
-  { id: 'detailed', epsilon: 8, name: 'Detailed', use: 'Sharper patterns, for data that isn’t sensitive.' },
+  { id: 'strict', epsilon: 1, name: 'Strict', use: 'Stronger privacy for sensitive records.' },
+  { id: 'balanced', epsilon: 3, name: 'Balanced', use: 'A middle ground for general use.' },
+  { id: 'detailed', epsilon: 8, name: 'Detailed', use: 'More detail for less sensitive data.' },
 ] as const;
 export type LevelId = (typeof levels)[number]['id'];
 

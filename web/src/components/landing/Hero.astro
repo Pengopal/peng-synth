@@ -16,18 +16,27 @@ const kinds = inWords(diagnoses('synthetic').length).toLowerCase();
 ---
 
 <section class="hero wrap" aria-labelledby="hero-title" data-real={JSON.stringify(data.real.counts)} data-synthetic={JSON.stringify(data.synthetic.counts)}>
-  <h1 id="hero-title">{hero.title.map((line) => <span>{line} </span>)}</h1>
+  <div class="intro">
+    <div>
+      <h1 id="hero-title">{hero.title.map((line) => <span>{line} </span>)}</h1>
 
-  <div class="hero__start">
-    <p>{hero.lead}</p>
-    <div class="hero__actions">
-      <a class="btn btn--primary" href="/app">{hero.start}</a>
-      <a class="sample-link" href="/app#sample">{hero.sample}</a>
+      <div class="hero__start">
+        <p>{hero.lead}</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="/app">{hero.start}</a>
+          <a class="sample-link" href="/app#sample">{hero.sample}</a>
+        </div>
+      </div>
     </div>
+    <img src="/brand/spreadsheet.webp" width="1254" height="1254" fetchpriority="high" alt="" />
   </div>
 
+  <div id="demo">
+    <h2 class="big">Can you find Nadia in the data?</h2>
+    <p class="lead">Use three clues to find a clinic visit. Then switch to the synthetic copy and see what changes.</p>
+  </div>
   <div class="find">
-    <h2>{hero.known}</h2>
+    <h3>{hero.known}</h3>
     <ul role="list">
       <li>
         <span>{hero.everyone}</span>
@@ -82,22 +91,47 @@ const kinds = inWords(diagnoses('synthetic').length).toLowerCase();
 <style>
   .hero {
     display: grid; grid-template-columns: minmax(0, 1fr) 23.5rem; column-gap: var(--space-7); align-items: start;
-    padding-block: clamp(var(--space-6), 4.5vw, 3.5rem) var(--space-9);
+    padding-bottom: var(--section-space);
   }
-  h1 { grid-column: 1; font-size: clamp(2.125rem, 5.9vw, 4.5rem); line-height: 1.04; letter-spacing: -0.045em; }
+  .intro {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 54% 46%;
+    align-items: center;
+    padding-block: 1rem 3rem;
+    min-height: min(80svh, 56vw);
+  }
+  .intro img { width: 112%; height: auto; margin-left: -4%; pointer-events: none; }
+  h1 { font-size: min(5.8vw, 4.65rem); line-height: 1.03; letter-spacing: -.065em; }
   h1 span { display: block; }
-  .hero__start { grid-column: 2; align-self: end; display: grid; gap: var(--space-4); }
-  .hero__start > p { line-height: 1.5; text-wrap: balance; }
-  .hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-
-  .file { grid-column: 1; grid-row: 2; margin-top: var(--space-6); }
-  .find { grid-column: 2; grid-row: 2; margin-top: var(--space-6); }
+  .hero__start { margin-top: 1.25rem; }
+  .hero__start > p { color: var(--muted); font-size: clamp(1rem, 1.88vw, 1.44rem); letter-spacing: -.035em; text-wrap: balance; }
+  .hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 2rem; margin-top: clamp(1.75rem, 3.5vw, 3rem); }
+  .hero__actions .btn { padding-inline: 1.75rem; min-height: 56px; border-radius: 11px; }
+  .sample-link { color: var(--muted); text-decoration: none; font-weight: 500; }
+  .sample-link:hover { text-decoration: underline; }
+  @media (prefers-reduced-motion: no-preference) {
+    .intro img { animation: settle .85s var(--ease-out); }
+    @keyframes settle { from { transform: translateY(-16px); opacity: .35; } }
+  }
+  #demo { grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: var(--section-space); }
+  #demo .lead { max-width: 45rem; }
+  .file { grid-column: 1; grid-row: 3; margin-top: var(--space-6); }
+  .find { grid-column: 2; grid-row: 3; margin-top: var(--space-6); }
+  @media (max-width: 48rem) {
+    .intro { grid-template-columns: 1fr; padding-block: 2rem; gap: 1.5rem; }
+    .intro img { width: min(95%, 25rem); margin: auto; }
+    h1 { font-size: min(10.4vw, 4rem); }
+    .hero__start > p { font-size: 1.125rem; }
+    .hero__actions { gap: .75rem 1rem; }
+    .hero__actions .btn { padding-inline: 1.125rem; min-height: 48px; }
+  }
 
   .file__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: var(--control-h); }
   .file__name { display: flex; flex-wrap: wrap; column-gap: var(--space-2); color: var(--muted); font-size: 0.875rem; }
   .file__name span { color: var(--text); font-family: var(--font-mono); }
   /* Fixed, with rows running past the bottom edge, so that rows can open and close without moving the page. */
-  .file__rows { contain: strict; display: grid; align-items: start; height: 30.5rem; margin-top: var(--space-3); overflow: hidden; border: var(--border-w) solid var(--control-border); border-radius: var(--radius-card); background: var(--surface); }
+  .file__rows { contain: strict; display: grid; align-items: start; height: 30.5rem; margin-top: var(--space-3); overflow: hidden; border: var(--border-w) solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
   .file__size { margin-top: var(--space-2); color: var(--muted); font-size: 0.875rem; }
 
   .switch { display: inline-flex; margin: 0; padding: 0; border: var(--border-w) solid var(--control-border); border-radius: var(--radius-control); font-size: var(--fs-ui); }
@@ -106,7 +140,7 @@ const kinds = inWords(diagnoses('synthetic').length).toLowerCase();
   .switch label:has(:checked) { background: var(--text); color: var(--bg); }
   .switch label:has(:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); }
 
-  .find h2 { display: flex; align-items: center; min-height: var(--control-h); font-size: var(--fs-section); line-height: 1.35; letter-spacing: -0.01em; }
+  .find h3 { display: flex; align-items: center; min-height: var(--control-h); font-size: var(--fs-section); line-height: 1.35; letter-spacing: -0.01em; }
   .find ul { margin: var(--space-3) 0 0; padding: 0; list-style: none; border-top: var(--border-w) solid var(--border); }
   .find li { display: flex; align-items: center; gap: var(--space-3); min-height: 3.25rem; border-bottom: var(--border-w) solid var(--border); }
   .find label { position: relative; display: flex; flex: 1; align-items: center; gap: var(--space-3); min-height: 3.25rem; cursor: pointer; }
@@ -139,11 +173,11 @@ const kinds = inWords(diagnoses('synthetic').length).toLowerCase();
   }
   @media (max-width: 63.99rem) {
     .hero { grid-template-columns: minmax(0, 1fr); }
-    h1, .hero__start, .find, .file { grid-column: 1; grid-row: auto; }
-    .hero__start { margin-top: var(--space-4); }
+    .find, .file { grid-column: 1; grid-row: auto; }
+
     /* One column reads as a story: what you know, the search, then what it gave away. */
     .find { display: contents; }
-    .find h2 { margin-top: var(--space-6); }
+    .find h3 { margin-top: var(--space-6); }
     .find ul { margin-top: 0; }
     .file { margin-top: var(--space-5); }
     .find__answers, .find__made { order: 1; }

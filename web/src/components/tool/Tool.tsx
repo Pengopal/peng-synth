@@ -14,6 +14,8 @@ export default function Tool() {
   const engine = useMemo(() => new Engine(), []);
   const page = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    // Load the results typography while online, including the privacy symbols.
+    void document.fonts.load('400 1rem "JetBrains Mono"', '0εδ').catch(() => {});
     engine.start();
     return () => engine.close();
   }, [engine]);

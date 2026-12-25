@@ -5,8 +5,8 @@ import data from '../../src/content/hero-data.json' with { type: 'json' };
 const rows = (n: number | undefined) => (n ?? NaN).toLocaleString('en-US');
 const cumulative = [0, 1, 3, 7];
 const calm = (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' });
-const steps = (page: Page) => page.getByRole('region', { name: 'Share the data' }).getByRole('listitem');
-const openRows = (page: Page) => page.getByRole('region', { name: 'Share the data' }).getByRole('row');
+const steps = (page: Page) => page.getByRole('region', { name: 'Share the patterns' }).getByRole('listitem');
+const openRows = (page: Page) => page.getByRole('region', { name: 'Share the patterns' }).getByRole('row');
 
 test.describe('finding Nadia', () => {
   test('the opening plays itself and ends at one row', async ({ page }) => {
@@ -26,9 +26,9 @@ test.describe('finding Nadia', () => {
   test('each combination of facts shows the count in the data, by keyboard, and says it aloud', async ({ page }) => {
     await calm(page);
     await page.goto('/');
-    const facts = page.getByRole('region', { name: 'Share the data' }).getByRole('checkbox');
+    const facts = page.getByRole('region', { name: 'Share the patterns' }).getByRole('checkbox');
     await expect(facts).toHaveCount(3);
-    const said = page.getByRole('region', { name: 'Share the data' }).getByRole('status');
+    const said = page.getByRole('region', { name: 'Share the patterns' }).getByRole('status');
     // Walks through all eight combinations, changing one fact at a time.
     let picked = 7;
     for (const flip of [0, 1, 0, 2, 0, 1, 0]) {
@@ -79,22 +79,18 @@ test.describe('the story', () => {
       const panel = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: claim, exact: true }) });
       for (const link of links) await expect(panel.locator(`a[href="${link}"]`)).toHaveCount(1);
     }
-    await expect(page.getByRole('region', { name: /doesn’t mean private/ }).locator('a[href="https://arxiv.org/abs/2312.05114"]')).toHaveCount(1);
+    await expect(page.getByRole('region', { name: /A copy can still expose a real row/ }).locator('a[href="https://arxiv.org/abs/2312.05114"]')).toHaveCount(1);
   });
 
-  test('scrolling slides the three cases past, and tabbing to a case brings it into view', async ({ page }) => {
+  test('the three studies can be compared without scrolling on desktop', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
-    const heading = (name: string) => page.getByRole('heading', { name, exact: true });
-    const box = await page.locator('.cases').evaluate((s) => ({ top: s.getBoundingClientRect().top + scrollY, run: s.clientHeight - innerHeight }));
-    await page.evaluate(({ top }) => scrollTo(0, top), box);
-    await expect(heading('99 in 100')).toBeInViewport();
-    await expect(heading('99.98 in 100')).not.toBeInViewport();
-    await page.evaluate(({ top, run }) => scrollTo(0, top + run), box);
-    await expect(heading('99.98 in 100')).toBeInViewport();
-    await expect(heading('99 in 100')).not.toBeInViewport();
+    await page.locator('.cases').scrollIntoViewIfNeeded();
+    for (const name of ['99 in 100', '63 to 87 in 100', '99.98 in 100']) {
+      await expect(page.getByRole('heading', { name, exact: true })).toBeInViewport();
+    }
     await page.getByRole('link', { name: /Narayanan/ }).focus();
-    await expect(heading('99 in 100')).toBeInViewport();
+    await expect(page.getByRole('link', { name: /Narayanan/ })).toBeInViewport();
   });
 
   test('scrolling through the method turns 24 people into counts and then into nobody', async ({ page }) => {
@@ -152,20 +148,20 @@ test.describe('the guessing game', () => {
 
 test('the page asks the browser to send something, and the browser refuses', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Try to send something' }).click();
+  await page.getByRole('button', { name: 'Test the browser block' }).click();
   await expect(page.getByText('Your browser refused.')).toBeVisible();
 });
 
 test('“use sample data” opens the tool with the sample already in it', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'or use sample data' }).first().click();
+  await page.getByRole('link', { name: 'Try a sample' }).first().click();
   await expect(page.getByRole('heading', { name: 'Check the columns' })).toBeVisible({ timeout: 15_000 });
 });
 
 test('everything can be read with JavaScript off', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Share the data. Not the people in it.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Share the patterns. Protect the people.');
   await expect(page.getByText('One row fits, so it’s hers.')).toBeVisible();
   for (const heading of await page.getByRole('heading').all()) await expect(heading).toBeVisible();
   await page.close();

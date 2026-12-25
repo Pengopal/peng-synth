@@ -46,15 +46,10 @@ export function PrivacyLevel({ state, plan, smallFile, made, total, levelsFor, d
     <section>
       <h1 tabIndex={-1}>Choose a privacy level</h1>
       <p className="lead">
-        Suppose someone already knows every other row in your file, and guesses whether one person is in it. This is how often they
-        could be right.
+        Stronger privacy adds more noise. More detail can preserve smaller groups.
       </p>
       <fieldset className="levels" disabled={!!running}>
         <legend className="visually-hidden">Privacy level</legend>
-        <div className="levels__scale" aria-hidden>
-          <span>50, a coin flip</span>
-          <span>100, certain</span>
-        </div>
         {levels.map((l, i) => {
           const detail = details[i];
           const right = detail && Math.ceil(detail.worstCaseGuess * 100);
@@ -66,9 +61,10 @@ export function PrivacyLevel({ state, plan, smallFile, made, total, levelsFor, d
                 <span>{l.use}</span>
               </span>
               <span className="level__track" aria-hidden>
-                <span style={{ width: `${right ? (right - 50) * 2 : 0}%` }} />
+                <span style={{ width: `${right ?? 0}%` }} />
               </span>
               <span className="level__numbers">
+                <span>Maximum correct guesses</span>
                 <strong>{right ? `${right} in 100` : ' '}</strong>
                 <span>{detail?.smallestGroup ? `Keeps groups of about ${Math.ceil(detail.smallestGroup)} rows or more` : ' '}</span>
               </span>
@@ -76,6 +72,7 @@ export function PrivacyLevel({ state, plan, smallFile, made, total, levelsFor, d
           );
         })}
       </fieldset>
+      <p className="hint levels__help">If someone knows every other row, how often can they guess whether one person was included? Lower is more private. Random guessing averages 50 in 100.</p>
 
       <fieldset className="question" disabled={!!running}>
         <legend>

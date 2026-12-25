@@ -12,7 +12,7 @@ const after = people.filter((p) => p.newRow >= 0).map((p) => p.newRow);
 const change = (n: number) => (n > 0 ? `+${n}` : `−${-n}`);
 ---
 
-<section class="how band" id="how" aria-labelledby="how-title">
+<section class="how" id="how" aria-labelledby="how-title">
   <div class="wrap how__grid">
     <div class="how__words">
       <h2 class="big" id="how-title">{machine.title}</h2>
@@ -57,8 +57,10 @@ const change = (n: number) => (n > 0 ? `+${n}` : `−${-n}`);
 </section>
 
 <style>
+  .how { background: var(--surface); counter-reset: stage; }
+  li::before { counter-increment: stage; content: counter(stage, decimal-leading-zero); display: block; color: var(--accent); font: 600 .9375rem var(--font-mono); margin-bottom: 1rem; }
   .how__grid { display: grid; }
-  .how h2 { padding-top: clamp(var(--space-8), 12vw, 10rem); }
+  .how h2 { padding-top: var(--section-space); }
   ol { margin: 0; padding: 0; list-style: none; }
   h3 { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem); line-height: 1.12; letter-spacing: -0.03em; }
   li p { max-width: 25rem; margin-top: var(--space-3); font-size: 1.125rem; line-height: 1.55; text-wrap: pretty; }
@@ -76,7 +78,7 @@ const change = (n: number) => (n > 0 ? `+${n}` : `−${-n}`);
   .counts text { fill: var(--text); }
   .counts__name { fill: var(--muted); font: 500 14px var(--font-body); }
   .counts__number { font: 700 40px var(--font-body); letter-spacing: -0.04em; transition: opacity 400ms 300ms; }
-  .counts__number tspan { fill: var(--gold); font-size: 20px; letter-spacing: 0; }
+  .counts__number tspan { fill: var(--accent); font-size: 20px; letter-spacing: 0; }
   .counts__number--noisy, [data-step='2'] .counts__number--real, [data-step='3'] .counts__number--real, [data-step='4'] .counts__number--real { opacity: 0; }
   [data-step='2'] .counts__number--noisy, [data-step='3'] .counts__number--noisy { opacity: 1; }
 
@@ -86,20 +88,19 @@ const change = (n: number) => (n > 0 ? `+${n}` : `−${-n}`);
   [data-step='3'] .person--real, [data-step='4'] .person--real, .away .person--real { opacity: 0; visibility: hidden; }
 
   @media (max-width: 63.99rem) {
-    .how__stage { position: sticky; top: 0; z-index: 1; grid-row: 2; height: 46vh; padding-block: var(--space-5) var(--space-4); background: var(--bg); border-bottom: var(--border-w) solid var(--border); }
+    .how__stage { position: sticky; top: 0; z-index: 1; grid-row: 2; height: 38vh; padding-block: var(--space-5) var(--space-4); background: var(--surface); border-bottom: var(--border-w) solid var(--border); }
     .how__stage svg { height: calc(100% - 1.5rem); }
     .how__words { display: contents; }
     .how h2 { grid-row: 1; padding-bottom: var(--space-5); }
     ol { grid-row: 3; }
-    li { min-height: 48vh; padding-top: 7vh; }
+    li { min-height: max(18rem, 40vh); padding-top: 7vh; }
     .counts__name { font-size: 17px; }
   }
   @media (min-width: 64rem) {
     .how__grid { grid-template-columns: 25rem minmax(0, 1fr); column-gap: var(--space-9); }
-    li { display: flex; flex-direction: column; justify-content: center; min-height: 82vh; }
-    li:first-child { min-height: 62vh; }
+    li { display: flex; flex-direction: column; justify-content: center; min-height: max(18rem, 44vh); }
     .how__stage { position: sticky; top: 0; display: grid; align-content: center; gap: var(--space-4); height: 100vh; }
-    .how__stage svg { height: auto; max-height: 74vh; }
+    .how__stage svg { height: auto; max-height: 60vh; }
   }
   @media (prefers-reduced-motion: reduce) {
     .machine :global(*), li { transition: none !important; }

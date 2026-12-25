@@ -1,16 +1,7 @@
 /* Shared by the sections of the landing page. Ink is always a real person, opal is always an invented one. */
+.landing { --section-space: clamp(3.5rem, 7vw, 6rem); }
 .landing p { margin: 0; }
-.landing h2.big { font-size: clamp(2.125rem, 1.1rem + 4.2vw, 3.625rem); line-height: 1.04; letter-spacing: -0.042em; }
-.landing .lead { max-width: 34rem; margin-top: var(--space-4); color: var(--muted); font-size: 1.1875rem; line-height: 1.55; text-wrap: pretty; }
-/* The drawings below the first screen wait until they're nearly in view, which keeps the page quick on slow phones.
-   Each has a known size, so nothing moves when it appears. */
-.crowd, .machine, .ending__rows { content-visibility: auto; }
-.source { color: var(--muted); font-size: 0.875rem; }
+.landing h2.big { font-size: clamp(2.125rem, 1rem + 3vw, 3.25rem); line-height: 1.04; letter-spacing: -0.055em; }
+.landing .lead { max-width: 34rem; margin-top: var(--space-4); color: var(--muted); font-size: 1.11rem; line-height: 1.55; text-wrap: pretty; }
+.source { color: var(--muted); font-size: .875rem; }
 .source a { color: var(--accent); text-underline-offset: 3px; }
-
-/* The method is told in the dark band of pengopal.com, where the opal can glow. Same names, darker values. */
-.band {
-  --bg: var(--feature-bg); --text: var(--feature-text); --muted: var(--feature-muted); --border: var(--feature-border);
-  --control-border: #6b80bf; --surface: #0c1734; --accent: #78baff; --focus: #8fa8ff; --opal-dim: none;
-  background: var(--bg); color: var(--text); color-scheme: dark;
-}

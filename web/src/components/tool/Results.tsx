@@ -22,7 +22,7 @@ export function Results({ result, fileName, made, onAgain, onNewFile }: Props) {
   return (
     <section>
       <h1 tabIndex={-1}>Your synthetic file is ready</h1>
-      <p className="lead">{rows.toLocaleString('en')} rows, every one of them invented.</p>
+      <p className="lead">{rows.toLocaleString('en')} synthetic rows across {names.length} {names.length === 1 ? 'column' : 'columns'}.</p>
       {summary.quality.blank.length > 0 && (
         <Note kind="warning">
           {all(summary.quality.blank)} {summary.quality.blank.length === 1 ? 'is' : 'are'} empty. There were too few rows to find the
@@ -43,8 +43,8 @@ export function Results({ result, fileName, made, onAgain, onNewFile }: Props) {
               Download data sheet
             </button>
           </div>
-          <p className="hint">The data sheet is one page on how this file was made. Send it along with the CSV.</p>
-          <h2>What’s promised</h2>
+          <p className="hint">The data sheet explains how the CSV was generated and which privacy settings you used.</p>
+          <h2>Privacy summary</h2>
           <p>
             Someone who knows every other row, and guesses whether one person was in your file, is right at most{' '}
             <strong>{Math.ceil(certificate.worstCaseGuess * 100)} times in 100</strong>. A coin flip gets 50.
@@ -63,6 +63,7 @@ export function Results({ result, fileName, made, onAgain, onNewFile }: Props) {
           </div>
         </aside>
         <div className="result__main">
+          <h2 className="preview__title">CSV preview</h2>
           <div className="preview">
             {/* Focusable, because a table wider than the screen has to scroll by keyboard too. */}
             <div className="preview__scroll" tabIndex={0} role="region" aria-label="Preview of the invented rows">
@@ -90,10 +91,9 @@ export function Results({ result, fileName, made, onAgain, onNewFile }: Props) {
 function Quality({ summary: { quality, charts, rows } }: { summary: Summary }) {
   return (
     <>
-      <h2 className="result__heading">How close each column should be</h2>
+      <h2 className="result__heading">Estimated accuracy by column</h2>
       <p className="hint">
-        We work this out from the noise we added. We don’t compare with your real file, because the comparison itself would give
-        something away.
+        These estimates use the noise added during generation. Comparing the output directly with your file could reveal private information.
       </p>
       {quality.advice.length > 0 && (
         <div className="advice">

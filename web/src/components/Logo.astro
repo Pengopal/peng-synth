@@ -1,31 +1,11 @@
----
-// Rows of a table, one of them invented. Navy for real and opal for made up, as everywhere else on the site.
----
-
-<span class="logo" role="img" aria-label="PengSynth">
-  <svg viewBox="0 0 32 32" aria-hidden="true">
-    <defs>
-      <pattern id="logo-opal" patternUnits="userSpaceOnUse" width="96" height="32">
-        <image href="/brand/opal-mosaic.webp" width="96" height="32" preserveAspectRatio="xMinYMin slice"></image>
-      </pattern>
-    </defs>
-    <g fill="currentColor">
-      <rect x="0.5" y="2" width="8" height="8" rx="2.5"></rect>
-      <rect x="11.5" y="2" width="20" height="8" rx="2.5"></rect>
-      <rect x="0.5" y="22" width="8" height="8" rx="2.5"></rect>
-      <rect x="11.5" y="22" width="20" height="8" rx="2.5"></rect>
-    </g>
-    <g fill="url(#logo-opal)" class="logo__opal">
-      <rect x="0.5" y="12" width="8" height="8" rx="2.5"></rect>
-      <rect x="11.5" y="12" width="20" height="8" rx="2.5"></rect>
-    </g>
+<span class="logo">
+  <svg viewBox="0 0 32 26" fill="currentColor" aria-hidden="true">
+    <path d="M8 0h24v6H8zM0 3h6v3H0zm0 7h24v6H0zm0 10h16v6H0z" />
   </svg>
-  <span aria-hidden="true">Peng<span class="logo__synth">Synth</span></span>
+  PengSynth
 </span>
 
 <style>
-  .logo { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--text); font-size: 1.1875rem; font-weight: var(--fw-strong); letter-spacing: -0.02em; line-height: 1; }
-  .logo svg { width: 26px; height: 26px; flex: none; }
-  .logo__opal { filter: var(--opal-dim); }
-  .logo__synth { color: var(--accent); }
+  .logo { display: inline-flex; align-items: center; gap: .65rem; font-size: clamp(1.25rem, 2.25vw, 1.65rem); font-weight: 700; letter-spacing: -.055em; line-height: 1; }
+  .logo svg { width: 1.13em; }
 </style>

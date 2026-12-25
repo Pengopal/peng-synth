@@ -3,24 +3,41 @@ import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import Nav from '../components/Nav.astro';
 import Base from '../layouts/Base.astro';
----
 
+// Pixel numerals echo the spreadsheet cells in the landing illustration.
+const four = ['10010','10010','10010','11111','00010','00010','00010'];
+const zero = ['01110','10001','10001','10001','10001','10001','01110'];
+---
 <Base title="Page not found | PengSynth" description="This address doesn’t match any page on PengSynth." listed={false}>
   <Header><Nav /></Header>
   <main id="main" class="wrap" tabindex="-1">
+    <div>
     <h1>No page matches that address</h1>
     <p>It may have moved, or there may be a typo in the link.</p>
     <div class="ways">
       <a class="btn btn--primary" href="/">Go to the home page</a>
-      <a class="sample-link" href="/app">or open the tool</a>
+      <a class="sample-link" href="/app">Open app ↗</a>
     </div>
+    </div>
+    <svg viewBox="0 0 340 184" aria-hidden="true">
+      {[four, zero, four].map((digit, i) => digit.map((line, y) => line.split('').map((cell, x) =>
+        cell === '1' && <rect x={4 + (6 * i + x) * 20} y={20 + y * 20} width="17" height="17" rx="4" fill={y < 4 ? 'currentColor' : 'var(--chart)'} />
+      )))}
+    </svg>
   </main>
   <Footer />
 </Base>
 
 <style>
-  main { min-height: var(--notfound-min-h); display: grid; align-content: center; padding-block: var(--space-9); outline: none; }
-  h1 { max-width: 13ch; font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: -0.04em; }
+  main { min-height: 72vh; display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 3rem; padding-block: 3rem; outline: none; }
+  h1 { max-width: 13ch; font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: -0.06em; }
   p { margin: var(--space-4) 0 0; color: var(--muted); font-size: 1.1875rem; }
   .ways { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-6); }
+  svg { width: 100%; height: auto; }
+  .sample-link { color: var(--text); text-decoration: none; }
+  .sample-link:hover { text-decoration: underline; }
+  @media (max-width: 48rem) {
+    main { grid-template-columns: 1fr; align-content: center; gap: 2rem; }
+    svg { grid-row: 1; width: min(65%, 15rem); }
+  }
 </style>

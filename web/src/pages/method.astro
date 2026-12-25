@@ -5,167 +5,232 @@ import Nav from '../components/Nav.astro';
 import { example, levels, results, steps, withoutLinks } from '../content/method';
 import Base from '../layouts/Base.astro';
 
+const sections = [
+  ['promise', 'Privacy levels'],
+  ['budget', 'Budget allocation'],
+  ['maths', 'Formulas'],
+  ['assumes', 'Assumptions'],
+  ['results', 'Benchmark'],
+  ['tests', 'Validation'],
+  ['sources', 'References'],
+] as const;
 const code = 'https://github.com/Pengopal/peng-synth';
 ---
 
 <Base countVisits title="How the privacy works | PengSynth" description="What PengSynth promises, how it keeps the promise, what it assumes, and how good the results are.">
   <Header><Nav current="/method" /></Header>
   <main id="main" class="wrap" tabindex="-1">
-    <div class="intro">
-      <h1>The promise, and how it’s kept</h1>
-      <p>This page is for anyone who wants to check our work. It covers what PengSynth guarantees, what each step does, what it assumes and how good the results are.</p>
-    </div>
-
-    <section aria-labelledby="promise">
-      <h2 id="promise">What it promises</h2>
+    <header class="intro">
       <div>
-        <p>Whether or not you’re in the file, the result comes out nearly the same. So there’s a limit on how much being in it can give away about you, however much people already know. This is called differential privacy.</p>
-        <p>“Nearly” has a number, written ε (epsilon). Lower is stricter. To see what it means, picture someone who knows every other row in the file and has to guess whether yours is there too. A coin flip is right 50 times in 100.</p>
-        <table aria-label="What each privacy level promises">
-          <thead><tr><th scope="col">Level</th><th scope="col">ε</th><th scope="col">Their guess is right at most</th><th scope="col">A value stays if about this many rows share it</th></tr></thead>
-          <tbody>
-            {levels.map((l) => <tr><th scope="row">{l.name}</th><td>{l.epsilon}</td><td>{l.guess} in 100</td><td>{l.group}</td></tr>)}
-          </tbody>
-        </table>
-        <p class="note">The last column is for a file with {example.columns} category columns and one row per person. Values that fewer people share become “Other”.</p>
-        <p>There’s also a chance of up to one in a million, written δ (delta), that the promise doesn’t hold as stated.</p>
+        <h1>How PengSynth protects privacy</h1>
+        <p>PengSynth learns patterns from counts, adds random noise and builds new rows. Differential privacy limits how much any one person can influence the result.</p>
+        <div class="actions">
+          <a class="btn btn--primary" href="#promise">Compare privacy levels</a>
+          <a href="#results">See the benchmark ↓</a>
+        </div>
       </div>
-    </section>
+      <img src="/brand/browser-lock.webp" alt="" width="800" height="800" />
+    </header>
+    <div class="guide">
+      <nav aria-label="On this page">
+        <strong>On this page</strong>
+        {sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+      </nav>
+      <div class="chapters">
+        <section aria-labelledby="promise">
+          <h2 id="promise">Compare privacy levels</h2>
+          <div>
+            <p>Choose a smaller ε (epsilon) for stronger privacy. A larger ε lets the generator retain more detail about smaller groups.</p>
+            <p>Imagine someone knows every other row and has to guess whether you’re in the file. If both possibilities are equally likely, random guessing gets 50 in 100 right. The table shows the upper limit for each setting.</p>
+            <table aria-label="What each privacy level promises">
+              <thead><tr><th scope="col">Level</th><th scope="col">ε</th><th scope="col">Max. correct guesses</th><th scope="col">Approx. group size</th></tr></thead>
+              <tbody>
+                {levels.map((l) => <tr><th scope="row">{l.name}</th><td>{l.epsilon}</td><td>{l.guess} in 100</td><td>{l.group}</td></tr>)}
+              </tbody>
+            </table>
+            <p class="note">Group size estimates how many rows must share a value for it to appear separately. This example uses {example.columns} categorical columns and one row per person. Rarer values become “Other”.</p>
+            <p>The second parameter, δ (delta), allows an additive margin of one in a million in the privacy bound.</p>
+          </div>
+        </section>
 
-    <section aria-labelledby="budget">
-      <h2 id="budget">Where the privacy budget goes</h2>
-      <div>
-        <p>The level you pick sets a budget. Each step that looks at real rows spends some of it, and adds noise to match. Once the budget is gone, the engine works only with the noisy results.</p>
-        <ol class="steps" role="list">
-          {steps.map((s) => (
-            <li>
-              <h3>{s.name}</h3>
-              <p class="steps__share">{s.share ?? 'No cost'}</p>
-              {s.share && <svg class="steps__bar" height="8" aria-hidden="true"><rect class="steps__all" width="100%" height="8" rx="3"></rect><rect width={s.share} height="8" rx="3"></rect></svg>}
-              <p>{s.text}</p>
-            </li>
-          ))}
-        </ol>
-        <p>If there’s no range to find, that part goes to the pairs, which then get {example.pairsWithoutRanges}.</p>
+        <section aria-labelledby="budget">
+          <h2 id="budget">Where the privacy budget goes</h2>
+          <div>
+            <p>The privacy budget controls how much information the engine can learn from the file. Four steps spend that budget. Preparing the input and generating rows from noisy counts require no additional budget.</p>
+            <ol class="steps" role="list">
+              {steps.map((s) => (
+                <li>
+                  <h3>{s.name}</h3>
+                  <p class="steps__share">{s.share ?? 'No cost'}</p>
+                  {s.share && <svg class="steps__bar" height="8" aria-hidden="true"><rect class="steps__all" width="100%" height="8" rx="3"></rect><rect width={s.share} height="8" rx="3"></rect></svg>}
+                  <p>{s.text}</p>
+                </li>
+              ))}
+            </ol>
+            <p>If no ranges need estimating, their share goes to counting pairs, bringing that step to {example.pairsWithoutRanges}.</p>
+          </div>
+        </section>
+
+        <section aria-labelledby="maths">
+          <h2 id="maths">The privacy formulas</h2>
+          <div>
+            <p>Two files are neighbors if one can be obtained by adding or removing one person. For any set of outputs S, the probability of an output in S on one file is at most e<sup>ε</sup> times its probability on the other, plus δ.</p>
+            <p>PengSynth uses (ε, δ)-differential privacy with δ = 10<sup>−6</sup>. Half of δ goes to converting the budget into ε. The other half goes to deciding which values are common enough to include.</p>
+            <h3>Combining the steps</h3>
+            <p>The engine tracks the budget in ρ (rho), the parameter of zero-concentrated differential privacy. The ρ values of successive steps add together. With δ<sub>c</sub> = 5 × 10<sup>−7</sup>, the total budget is</p>
+            <p class="formula">ρ = (√(ε + ln(1/δ<sub>c</sub>)) − √ln(1/δ<sub>c</sub>))²</p>
+            <p class="note">{levels.map((l, i) => <>{i > 0 && ' · '}{l.name} {l.rho}</>)}</p>
+            <h3>Bounding a correct guess</h3>
+            <p>Using Pinsker’s inequality, the probability of a correct guess in the equal-odds example is at most</p>
+            <p class="formula">(1 + √(ρ/2) + δ) / 2</p>
+            <p class="note">The comparison table rounds this upper bound up to the next whole percentage point.</p>
+            <h3>Calibrating the noise</h3>
+            <ul>
+              <li><strong>Sampling.</strong> The engine samples exact discrete Gaussian noise using integer arithmetic. Floating-point sampling can leave detectable gaps.</li>
+              <li><strong>Column pairs.</strong> A score measures how far each pair is from independence. One row changes that score by less than 4. The engine uses this bound to scale the noise.</li>
+              <li><strong>Repeated rows.</strong> If a person contributes up to k rows, the engine scales noise for a change of up to k contributions per person.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section aria-labelledby="assumes">
+          <h2 id="assumes">Assumptions and limits</h2>
+          <dl>
+            <div><dt>Public information</dt><dd>Column names, column types and decimal places aren’t protected. Nor are any values or ranges you mark as public.</dd></div>
+            <div><dt>Multiple rows per person</dt><dd>If one person has several rows and you say they don’t, their protection is weaker.</dd></div>
+            <div><dt>Every version counts</dt><dd>Comparing several versions before choosing one to share still spends the combined budget. Two Balanced runs give ε = {example.twice}. The app tracks the total for the current tab only.</dd></div>
+            <div><dt>Business information</dt><dd>The guarantee covers individuals. Aggregate figures such as total sales may remain accurate.</dd></div>
+            <div><dt>Browser access</dt><dd>The noise uses the browser’s own secure random numbers. A bad extension could still read the page.</dd></div>
+          </dl>
+        </section>
+
+        <section aria-labelledby="results">
+          <h2 id="results">Benchmark results</h2>
+          <div>
+            <p>The public UCI Adult benchmark tests how well a model predicts income above $50,000. We train on synthetic rows and evaluate on real records held out for testing. The same model trained on real rows provides a baseline.</p>
+            <table aria-label="Results on the Adult census file">
+              <thead><tr><th scope="col">Trained on</th><th scope="col">Score (F1)</th><th scope="col">Columns match</th><th scope="col">Pairs match</th></tr></thead>
+              <tbody>
+                {results.map((r) => <tr><th scope="row">{r.name}</th><td>{r.f1}</td><td>{r.columns}</td><td>{r.pairs}</td></tr>)}
+              </tbody>
+            </table>
+            <p class="note">Each row averages five runs. Higher macro F1 means better predictions. The match columns show the percentage of rows that would stay in place when aligning individual or paired distributions.</p>
+            <p>Shuffling the columns independently breaks their links and reduces Strict’s F1 to {withoutLinks}. The training file had about 29,000 rows. Your results will vary. Under about 1,000 rows, the result is mostly noise. Patterns that take three or more columns to see can fade.</p>
+            <p>The method is called PrivSyn. In <a href="https://arxiv.org/abs/2504.14061">published comparisons</a>, slower methods such as AIM keep more detail. We chose PrivSyn because it’s quick and light enough to run in a browser tab. The same privacy guarantee applies.</p>
+          </div>
+        </section>
+
+        <section aria-labelledby="tests">
+          <h2 id="tests">How we test privacy</h2>
+          <div>
+            <p>We attack our own engine. Over 4,000 runs, an attacker who knows every other row tries to tell whether one unusual person was in the file. On Strict, they never get past what the level allows.</p>
+            <p>Then we switch off nearly all the noise and run the same attack. It has to succeed, or the first test would prove nothing. It does, by a wide margin.</p>
+            <p>An attack like this catches big mistakes, not subtle ones. Those are covered by the maths above and by separate tests of the noise. No outside expert has reviewed the engine yet. <a href={code}>The code and every test are on GitHub</a>, so you can.</p>
+          </div>
+        </section>
+
+        <section aria-labelledby="sources">
+          <h2 id="sources">References</h2>
+          <ul class="sources">
+            <li><a href="https://www.usenix.org/conference/usenixsecurity21/presentation/zhang-zhikun">PrivSyn: Differentially Private Data Synthesis</a> Zhang and others, 2021. The overall method.</li>
+            <li><a href="https://arxiv.org/abs/2004.00010">The Discrete Gaussian for Differential Privacy</a> Canonne, Kamath and Steinke, 2020. The noise.</li>
+            <li><a href="https://arxiv.org/abs/1605.02065">Concentrated Differential Privacy</a> Bun and Steinke, 2016. How the budget adds up.</li>
+            <li><a href="https://archive.ics.uci.edu/dataset/2/adult">Adult dataset</a> UCI Machine Learning Repository. The test file.</li>
+          </ul>
+        </section>
+
+        <div class="next actions">
+          <a class="btn btn--primary" href="/app">Create synthetic CSV</a>
+          <a href="/app#sample">Try a sample</a>
+        </div>
       </div>
-    </section>
-
-    <section aria-labelledby="maths">
-      <h2 id="maths">The maths</h2>
-      <div>
-        <p>The guarantee is (ε, δ)-differential privacy with δ = 10<sup>−6</sup>, for adding or removing one person. Half of δ goes on turning the budget into ε, and half on deciding which values are common enough to show.</p>
-        <ul>
-          <li><strong>Budget.</strong> It’s counted in ρ (zero-concentrated differential privacy), because the ρ of separate steps simply adds up. <span class="formula">ρ = (√(ε + ln(1/δ<sub>c</sub>)) − √ln(1/δ<sub>c</sub>))²</span>, where <span class="formula">δ<sub>c</sub> = 5 × 10<sup>−7</sup></span>. The three levels come to {levels.map((l) => l.rho).join(', ').replace(/, ([^,]*)$/, ' and $1')}.</li>
-          <li><strong>The guess.</strong> At most <span class="formula">(1 + √(ρ/2) + δ) / 2</span>, from Pinsker’s inequality. We round it up.</li>
-          <li><strong>Noise.</strong> Exact discrete Gaussian, worked out in whole numbers. Ordinary decimal noise has tiny gaps that attackers have used.</li>
-          <li><strong>Scores for pairs.</strong> Each measures how far a pair is from being unrelated. One row changes it by less than 4, and the noise is sized for that.</li>
-          <li><strong>Several rows per person.</strong> With up to k rows each, the noise is sized for one person changing every count k times as much.</li>
-        </ul>
-      </div>
-    </section>
-
-    <section aria-labelledby="assumes">
-      <h2 id="assumes">What it assumes</h2>
-      <dl>
-        <div><dt>Some things are already public</dt><dd>Column names, column types and decimal places aren’t protected. Nor are any values or ranges you mark as public.</dd></div>
-        <div><dt>You tell it when people repeat</dt><dd>If one person has several rows and you say they don’t, their protection is weaker.</dd></div>
-        <div><dt>Every version counts</dt><dd>Two versions of the same file reveal more than one. Sharing only one still counts as several if you picked it by comparing them. Two Balanced runs come to <span class="formula">ε = {example.twice}</span>, not 3. The tool keeps the total while the tab is open, but it can’t know about runs from another day.</dd></div>
-        <div><dt>You’re protecting people</dt><dd>A company secret, such as total sales, will still be about right.</dd></div>
-        <div><dt>Your browser is sound</dt><dd>The noise uses the browser’s own secure random numbers. A bad extension could still read the page.</dd></div>
-      </dl>
-    </section>
-
-    <section aria-labelledby="results">
-      <h2 id="results">How good the results are</h2>
-      <div>
-        <p>We test on Adult, a public census file. A model learns from the synthetic rows to predict who earns over $50,000, then is scored on real people it has never seen. Higher is better, and real data shows the best you could hope for.</p>
-        <table aria-label="Results on the Adult census file">
-          <thead><tr><th scope="col">Trained on</th><th scope="col">Score (F1)</th><th scope="col">Columns match</th><th scope="col">Pairs match</th></tr></thead>
-          <tbody>
-            {results.map((r) => <tr><th scope="row">{r.name}</th><td>{r.f1}</td><td>{r.columns}</td><td>{r.pairs}</td></tr>)}
-          </tbody>
-        </table>
-        <p class="note">Each line is the average of 5 runs. Without the links between columns, the score drops to {withoutLinks}.</p>
-        <p>That’s one file of about 29,000 rows, and yours will differ. Under about 1,000 rows, the result is mostly noise. Patterns that take three or more columns to see can fade.</p>
-        <p>The method is called PrivSyn. In <a href="https://arxiv.org/abs/2504.14061">published comparisons</a>, slower methods such as AIM keep more detail. We chose PrivSyn because it’s quick and light enough to run in a browser tab. The promise is the same either way.</p>
-      </div>
-    </section>
-
-    <section aria-labelledby="tests">
-      <h2 id="tests">How we test the promise</h2>
-      <div>
-        <p>We attack our own engine. Over 4,000 runs, an attacker who knows every other row tries to tell whether one unusual person was in the file. On Strict, they never get past what the level allows.</p>
-        <p>Then we switch off nearly all the noise and run the same attack. It has to succeed, or the first test would prove nothing. It does, by a wide margin.</p>
-        <p>An attack like this catches big mistakes, not subtle ones. Those are covered by the maths above and by separate tests of the noise. No outside expert has reviewed the engine yet. <a href={code}>The code and every test are on GitHub</a>, so you can.</p>
-      </div>
-    </section>
-
-    <section aria-labelledby="sources">
-      <h2 id="sources">Where the method comes from</h2>
-      <ul class="sources">
-        <li><a href="https://www.usenix.org/conference/usenixsecurity21/presentation/zhang-zhikun">PrivSyn: Differentially Private Data Synthesis</a>. Zhang and others, 2021. The overall method.</li>
-        <li><a href="https://arxiv.org/abs/2004.00010">The Discrete Gaussian for Differential Privacy</a>. Canonne, Kamath and Steinke, 2020. The noise.</li>
-        <li><a href="https://arxiv.org/abs/1605.02065">Concentrated Differential Privacy</a>. Bun and Steinke, 2016. How the budget adds up.</li>
-        <li><a href="https://archive.ics.uci.edu/dataset/2/adult">Adult</a>, from the UCI Machine Learning Repository. The test file.</li>
-      </ul>
-    </section>
-
-    <div class="next">
-      <a class="btn btn--primary" href="/app">Try it with your CSV</a>
-      <a class="sample-link" href="/app#sample">or use sample data</a>
     </div>
   </main>
   <Footer />
 </Base>
 
 <style>
-  main { padding-block: clamp(var(--space-7), 8vw, var(--space-9)); outline: none; }
-  .intro { max-width: 46rem; padding-bottom: clamp(var(--space-7), 7vw, var(--space-9)); }
-  h1 { font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: -0.04em; }
-  .intro p { max-width: 38rem; margin: var(--space-5) 0 0; color: var(--muted); font-size: 1.1875rem; line-height: 1.55; text-wrap: pretty; }
-
-  section { padding-block: clamp(var(--space-6), 5vw, var(--space-8)); border-top: var(--border-w) solid var(--border); scroll-margin-top: var(--space-4); }
-  h2 { font-size: 1.75rem; line-height: 1.15; letter-spacing: -0.03em; margin-bottom: var(--space-4); }
-  section > * { min-width: 0; }
-  p, li, dd { max-width: 40rem; text-wrap: pretty; }
-  p { margin: 0 0 var(--space-4); }
-  section > div > :last-child { margin-bottom: 0; }
-  main a:not(.btn) { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
-  main a:not(.btn):hover { color: var(--text); }
-
-  ul:not(.sources) { margin: 0; padding-left: 1.2em; }
-  ul:not(.sources) li + li { margin-top: var(--space-3); }
-  strong { font-weight: var(--fw-heading); }
-  .formula { white-space: nowrap; }
-  sup, sub { font-size: 0.75em; line-height: 0; }
-
-  table { width: 100%; margin-block: var(--space-5) var(--space-3); border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { padding: var(--space-3) var(--space-4) var(--space-3) 0; border-bottom: var(--border-w) solid var(--border); text-align: left; vertical-align: bottom; }
-  th:last-child, td:last-child { padding-right: 0; }
-  thead th { color: var(--muted); font-size: var(--fs-label); font-weight: var(--fw-strong); line-height: 1.35; }
-  tbody th { font-weight: var(--fw-heading); }
-  .note { color: var(--muted); font-size: var(--fs-ui); }
-
-  .steps { margin: var(--space-5) 0 var(--space-4); padding: 0; list-style: none; }
-  .steps li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-4); max-width: none; padding-block: var(--space-4); border-top: var(--border-w) solid var(--border); }
-  h3 { font-size: 1.0625rem; line-height: 1.4; letter-spacing: -0.01em; }
-  .steps__share { margin: 0; font-weight: var(--fw-heading); font-variant-numeric: tabular-nums; }
-  .steps li:not(:has(svg)) .steps__share { color: var(--muted); font-weight: var(--fw-body); }
-  .steps__bar { grid-column: 1 / -1; display: block; width: 100%; margin-top: var(--space-2); fill: var(--text); }
+  main { outline: none; }
+  .intro { display: grid; grid-template-columns: 1.45fr 1fr; align-items: center; padding-block: 1rem 3rem; }
+  .intro img { width: min(100%, 27rem); height: auto; justify-self: center; }
+  h1 { max-width: 16ch; font-size: min(5.8vw, 4.65rem); line-height: 1.03; letter-spacing: -.065em; }
+  .intro p { max-width: 34rem; margin: 1.5rem 0 0; font-size: 1.18rem; line-height: 1.55; letter-spacing: -.02em; }
+  p, dd, li { text-wrap: pretty; color: var(--muted); }
+  p { margin: 0 0 1rem; }
+  .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 2rem; margin-top: 2rem; }
+  .actions a:not(.btn), nav a { text-decoration: none; font-size: 1rem; font-weight: 500; }
+  .actions a:hover:not(.btn), nav a:hover { text-decoration: underline; text-underline-offset: .3em; }
+  .guide { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 48rem); gap: 4rem; border-top: 1px solid var(--border); padding-block: 4rem 6rem; }
+  nav { position: sticky; top: 2rem; align-self: start; display: grid; justify-items: start; }
+  nav strong { margin-bottom: .75rem; letter-spacing: -.03em; }
+  nav a { padding-block: .45rem; color: var(--muted); }
+  nav a:hover, nav a[aria-current] { color: var(--accent); }
+  .chapters { min-width: 0; }
+  section + section, .next { border-top: 1px solid var(--border); margin-top: 3.5rem; padding-top: 3.5rem; }
+  h2 { font-size: clamp(1.95rem, 3.2vw, 2.65rem); line-height: 1.09; letter-spacing: -.055em; margin-bottom: 1.5rem; scroll-margin-top: 2rem; }
+  h3, dt { color: var(--text); font-size: 1.2rem; font-weight: 700; line-height: 1.35; letter-spacing: -.03em; }
+  section > div > h3 { margin: 2rem 0 .625rem; }
+  section a { color: var(--accent); text-underline-offset: .2em; }
+  ul { padding-left: 1.25rem; }
+  ul li + li { margin-top: .75rem; }
+  strong { color: var(--text); }
+  sub, sup { font-size: .75em; line-height: 0; }
+  .formula { padding: 1.25rem; border-radius: .75rem; background: var(--surface); border: 1px solid var(--border); color: var(--text); font: 1.25rem/1.6 Georgia, serif; }
+  table { border: 1px solid var(--border); border-spacing: 0; border-radius: .875rem; width: 100%; overflow: hidden; background: var(--surface); margin-block: 1.75rem .875rem; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: .95rem 1.1rem; }
+  th:first-child { text-align: left; }
+  tbody :is(th, td) { border-top: 1px solid var(--border); }
+  thead th { background: var(--bg-soft); color: var(--muted); font-size: .875rem; line-height: 1.35; }
+  .note { font-size: .925rem; }
+  .steps { padding: 0; margin: 1.5rem 0; counter-reset: step; list-style: none; }
+  .steps li { display: grid; grid-template-columns: 2rem 1fr auto; column-gap: 1rem; padding-block: 1.35rem; border-bottom: 1px solid var(--border); }
+  .steps li::before { counter-increment: step; content: counter(step); grid-row: 1 / 4; border-radius: 50%; background: var(--text); color: var(--bg); font-weight: 700; font-size: .88rem; display: grid; place-items: center; height: 2rem; }
+  .steps__share { margin: 0; color: var(--text); font-weight: 700; }
+  .steps li:not(:has(svg)) .steps__share { font-size: .875rem; color: var(--muted); font-weight: 500; }
+  .steps__bar { grid-column: 2 / -1; width: 100%; margin-top: .75rem; fill: var(--chart); }
   .steps__all { fill: var(--border); }
-  .steps li > p:last-child { grid-column: 1 / -1; margin: var(--space-2) 0 0; color: var(--muted); }
-
+  .steps li > p:last-child { grid-column: 2 / -1; margin: .625rem 0 0; }
   dl { margin: 0; }
-  dl > div + div { margin-top: var(--space-5); }
-  dt { font-weight: var(--fw-heading); }
-  dd { margin: var(--space-1) 0 0; color: var(--muted); }
-  .sources { margin: 0; padding: 0; list-style: none; }
-  .sources li + li { margin-top: var(--space-3); }
-
-  .next { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding-top: var(--space-7); border-top: var(--border-w) solid var(--border); }
-
-  @media (min-width: 64rem) {
-    section { display: grid; grid-template-columns: 21rem minmax(0, 1fr); column-gap: var(--space-8); }
-    h2 { margin-bottom: 0; }
+  dl > div + div { margin-top: 1.5rem; }
+  dd { margin: .35rem 0 0; }
+  .sources { list-style: none; padding: 0; }
+  .sources a { display: block; font-weight: 500; }
+  .sources li + li { margin-top: 1.25rem; }
+  @media (max-width: 56rem), (max-height: 28rem) {
+    .guide { grid-template-columns: 1fr; gap: 2rem; padding-block: 2rem 4rem; }
+    nav { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+    nav strong { grid-column: 1 / -1; }
+    nav a { font-size: .925rem; }
+  }
+  @media (max-width: 44rem) {
+    .intro { grid-template-columns: 1fr; padding-block: 2rem 1rem; }
+    .intro img { width: min(72%, 17rem); }
+    .intro p { font-size: 1.0625rem; }
+    .actions { gap: .875rem; }
+    h1 { font-size: min(10.4vw, 4rem); }
+    section + section, .next { margin-top: 2.5rem; padding-top: 2.5rem; }
+    table { font-size: .875rem; }
+    th, td { padding: .8rem .35rem; }
+    thead th { font-size: .77rem; }
+    .formula { font-size: 1.0625rem; padding: 1rem; }
+    .steps li { column-gap: .75rem; }
+    .steps li > p:last-child, .steps__bar { grid-column: 1 / -1; }
+    .steps li::before { grid-row: 1; }
   }
 </style>
+
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.guide nav a')];
+  const headings = links.map(link => document.getElementById(link.hash.slice(1))!);
+  function showCurrentSection() {
+    const marker = window.innerHeight * .28;
+    let current = headings.findLastIndex(h => h.getBoundingClientRect().top <= marker);
+    if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) current = links.length - 1;
+    links.forEach((link, index) => {
+      if (current === index) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  showCurrentSection();
+  window.addEventListener('scroll', showCurrentSection, { passive: true });
+</script>

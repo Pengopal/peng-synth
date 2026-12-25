@@ -8,10 +8,10 @@ import { limits } from '../../content/landing';
 </section>
 
 <style>
-  .limits { padding-block: clamp(var(--space-8), 12vw, 10rem); }
+  .limits { padding-block: var(--section-space); }
   dl { margin: var(--space-6) 0 0; }
-  dl > div { display: grid; gap: var(--space-1) var(--space-6); padding-block: var(--space-4); border-top: var(--border-w) solid var(--border); }
-  dt { font-size: 1.1875rem; font-weight: var(--fw-heading); line-height: 1.35; letter-spacing: -0.015em; }
+  dl > div { display: grid; gap: var(--space-1) var(--space-6); padding-block: var(--space-5); border-top: var(--border-w) solid var(--border); }
+  dt { font-size: 1.125rem; font-weight: var(--fw-heading); line-height: 1.35; letter-spacing: -0.03em; }
   dd { margin: 0; max-width: 34rem; color: var(--muted); }
   @media (min-width: 48rem) { dl > div { grid-template-columns: minmax(12rem, 2fr) 3fr; } }
   @media (min-width: 64rem) {

@@ -1,25 +1,13 @@
 ---
-// A hundred people as a hundred lines. `sure` of them are dark, and `likely` more are half dark.
-interface Props { sure: number; likely?: number; }
+interface Props { sure: number; likely?: number }
 const { sure, likely = 0 } = Astro.props;
-// Scattered but always the same: 37 shares no factor with 100, so this visits each line once.
-const order = Array.from({ length: 100 }, (_, i) => (i * 37 + 11) % 100);
-const rank = new Map(order.map((line, i) => [line, i]));
-const lines = Array.from({ length: 100 }, (_, i) => ({
-  x: (i % 5) * 120,
-  y: Math.floor(i / 5) * 20 + 5,
-  width: 58 + ((i * 53) % 47),
-  kind: rank.get(i)! < sure ? 'sure' : rank.get(i)! < sure + likely ? 'likely' : 'rest',
-}));
 ---
-
-<svg class="crowd" viewBox="0 0 584 400" aria-hidden="true">
-  <g class="crowd__all">{lines.map((l) => <rect x={l.x} y={l.y} width={l.width} height="9" rx="2.5" />)}</g>
-  <g class="crowd__found">{lines.filter((l) => l.kind !== 'rest').map((l) => <rect class={l.kind} x={l.x} y={l.y} width={l.width} height="9" rx="2.5" />)}</g>
+<svg viewBox="0 0 248 38" aria-hidden="true">
+  {Array.from({length: 100}, (_, i) => (
+    <rect x={Math.floor(i / 4) * 10} y={30 - (i % 4) * 10} width="8" height="8" rx="2"
+      fill={i < sure ? 'var(--text)' : i < sure + likely ? 'var(--project-accent)' : 'var(--border)'} />
+  ))}
 </svg>
-
 <style>
-  .crowd { display: block; width: 100%; height: auto; aspect-ratio: 584 / 400; fill: currentColor; }
-  .crowd__all { opacity: 0.14; }
-  .likely { opacity: 0.38; }
+  svg { display: block; width: min(100%, 18rem); }
 </style>

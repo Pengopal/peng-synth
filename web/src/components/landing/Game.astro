@@ -41,10 +41,11 @@ import { game } from '../../content/landing';
 </section>
 
 <style>
-  .game { padding-block: clamp(var(--space-8), 12vw, 10rem); }
+  .game { padding-block: var(--section-space); }
+  .game__board { min-width: 0; background: var(--surface); padding: clamp(1rem, 3vw, 2rem); border: 1px solid var(--border); border-radius: 1.25rem; }
   .game__grid { display: grid; gap: var(--space-7); }
   .game__count { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); }
-  .game__count output { font-weight: var(--fw-heading); font-size: clamp(5rem, 3rem + 9vw, 10rem); line-height: 0.85; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+  .game__count output { font-weight: var(--fw-heading); font-size: clamp(3.5rem, 7vw, 5rem); line-height: 0.85; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
   .game__count p { color: var(--muted); }
 
   .line { position: relative; height: 7.5rem; margin-top: var(--space-5); border-bottom: 2px solid var(--control-border); }
@@ -77,7 +78,7 @@ import { game } from '../../content/landing';
   }
   @media (min-width: 64rem) {
     .game__grid { grid-template-columns: minmax(0, 1fr) 34rem; column-gap: var(--space-9); }
-    .game__words { position: sticky; top: var(--space-8); align-self: start; }
+    .game__words { align-self: center; }
   }
 </style>
 

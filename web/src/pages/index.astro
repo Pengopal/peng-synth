@@ -14,7 +14,7 @@ import Proof from '../components/landing/Proof.astro';
 import Base from '../layouts/Base.astro';
 ---
 
-<Base countVisits title="PengSynth: share the data, not the people in it" description="Turn a CSV of real people into invented ones, in your browser. Nothing is uploaded.">
+<Base countVisits title="PengSynth: private synthetic CSV generator" description="Turn a CSV of real people into invented ones, in your browser. Nothing is uploaded.">
   <Header><Nav /></Header>
   <main id="main" class="landing" tabindex="-1">
     <Hero />
@@ -30,5 +30,5 @@ import Base from '../layouts/Base.astro';
 </Base>
 
 <style>
-  main { outline: none; }
+  main { overflow-x: clip; outline: none; }
 </style>
