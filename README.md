@@ -110,6 +110,9 @@ row can move a score.
 6. Make the noisy tables agree with each other.
 7. Adjust random rows until they match, then write them out as values.
 
+Text from your file that a spreadsheet would run as a formula, such as `=HYPERLINK(...)`, gets a leading `'` in the result, so
+opening it in Excel only shows the text.
+
 The method is PrivSyn ([Zhang et al., USENIX Security 2021](https://www.usenix.org/conference/usenixsecurity21/presentation/zhang-zhikun)),
 with noise from [The Discrete Gaussian for Differential Privacy](https://arxiv.org/abs/2004.00010) (Canonne, Kamath and
 Steinke, 2020). Slower methods such as AIM do better in

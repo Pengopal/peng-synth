@@ -6,7 +6,10 @@ use crate::{
     EngineError,
     infer::{is_email, is_gap, looks_like_a_date, parse_number},
 };
-use std::collections::{BTreeMap, HashSet};
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, HashSet},
+};
 
 pub const MAX_BYTES: usize = 100 * 1024 * 1024;
 pub const MAX_ROWS: usize = 500_000;
@@ -165,7 +168,8 @@ fn read(bytes: &[u8], has_names: bool) -> Result<RealTable, EngineError> {
     Ok(RealTable(Table { names, columns, rows }))
 }
 
-/// Writes a synthetic table as CSV.
+/// Writes a synthetic table as CSV. Text that a spreadsheet would run as a formula gets a leading `'`, so that opening
+/// the file only shows it.
 ///
 /// Real rows are refused by the compiler:
 ///
@@ -177,11 +181,25 @@ pub fn write_csv(t: &SyntheticTable) -> Vec<u8> {
     let SyntheticTable(t) = t;
     let mut writer = csv::Writer::from_writer(Vec::new());
     // Writing to memory cannot fail, so there is no error to report.
-    let _ = writer.write_record(&t.names);
+    let _ = writer.write_record(t.names.iter().map(|n| inert(n)));
     for r in 0..t.rows {
-        let _ = writer.write_record(t.columns.iter().map(|c| c.get(r).map_or("", String::as_str)));
+        let _ =
+            writer.write_record(t.columns.iter().map(|c| c.get(r).map_or(Cow::Borrowed(b"".as_slice()), |v| inert(v))));
     }
     writer.into_inner().unwrap_or_default()
+}
+
+/// Labels come from the person's file, and that file may hold answers typed in by strangers. Numbers, phone numbers and
+/// handles also start with these characters, so they stay as they are unless they could call something.
+fn inert(value: &str) -> Cow<'_, [u8]> {
+    let runs = match value.chars().next() {
+        Some('=' | '\u{ff1d}') => true,
+        Some('+' | '-' | '@' | '\u{ff0b}' | '\u{ff0d}' | '\u{ff20}') => {
+            value.contains(['(', '|', '!']) && value.contains(char::is_alphabetic)
+        }
+        _ => false,
+    };
+    if runs { Cow::Owned(format!("'{value}").into_bytes()) } else { Cow::Borrowed(value.as_bytes()) }
 }
 
 /// The line of a quote mark that opens a value and never closes. The CSV reader would take everything after it as one
@@ -326,6 +344,30 @@ mod tests {
         let t = read_csv_without_names(b"1987,F\n1990,M\n").unwrap().0;
         assert_eq!(t.names, ["column_1", "column_2"]);
         assert_eq!(t.columns, [["1987", "1990"], ["F", "M"]]);
+    }
+
+    #[test]
+    fn text_that_a_spreadsheet_would_run_is_written_as_plain_text() {
+        let written = |v: &str| {
+            let t = Table { names: vec![v.into()], columns: vec![vec![v.into()]], rows: 1 };
+            let out = write_csv(&SyntheticTable(t));
+            let cells: Vec<String> = csv::ReaderBuilder::new()
+                .has_headers(false)
+                .from_reader(out.as_slice())
+                .records()
+                .map(|r| r.unwrap()[0].to_owned())
+                .collect();
+            assert_eq!(cells[0], cells[1], "column names are cells too");
+            cells[0].clone()
+        };
+        for v in
+            ["=1+1", "=HYPERLINK(\"http://x.example\")", "+SUM(A1)", "-cmd|' /C calc'!A0", "@SUM(1)", "\u{ff1d}SUM(1)"]
+        {
+            assert_eq!(written(v), format!("'{v}"));
+        }
+        for v in ["-5", "+44 (0)20 7946 0000", "-", "@ana", "-0.5", "a=b(c)", "'=1", "(none)", "+1.5e3"] {
+            assert_eq!(written(v), v);
+        }
     }
 
     proptest! {

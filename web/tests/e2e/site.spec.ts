@@ -47,6 +47,25 @@ test('an address that doesn’t exist says so and offers a way on', async ({ pag
   await expect(page).toHaveURL('/');
 });
 
+test('a file that’s missing for a moment isn’t remembered as missing for long', async ({ page, request }) => {
+  await page.goto('/');
+  const script = await page.locator('link[rel=stylesheet]').first().getAttribute('href');
+  // The rule for these files covers missing ones too, so a browser would keep the "not found" for just as long.
+  for (const [path, status] of [[script!, 200], ['/_astro/missing.js', 404]] as const) {
+    const response = await request.get(path);
+    expect(response.status()).toBe(status);
+    const rule = response.headers()['cache-control']!;
+    expect(rule).not.toContain('immutable');
+    expect(Number(/max-age=(\d+)/.exec(rule)?.[1])).toBeLessThanOrEqual(3600);
+  }
+});
+
+test('private project files are not on the site', async ({ request }) => {
+  for (const path of ['/.env', '/.git/config', '/_headers', '/wrangler.jsonc', '/package.json', '/src/pages/app.astro', '/_astro/']) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
+});
+
 test('the 404 picture isn’t cut off', async ({ page }) => {
   await page.goto('/nowhere');
   const inside = await page.locator('main svg').evaluate((svg: SVGSVGElement) => {
